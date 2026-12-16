@@ -12,7 +12,7 @@ Een nieuwe taal: map `words/<code>/` maken en de code in `decks.js` bij `languag
 
 ## Opbouw
 
-`index.html` (schermen), `style.css`, `app.js` (bediening), `cards.js` (logica), `decks.js` (lijst met woordbestanden).
+`index.html` (schermen), `style.css`, `app.js` (bediening), `cards.js` (logica), `texts.js` (menuteksten per taal), `decks.js` (lijst met woordbestanden).
 
 Lokaal proberen: `python3 -m http.server 8000` en open http://localhost:8000. Test: `node test.js`.
 

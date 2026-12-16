@@ -8,6 +8,10 @@ const element = (tag, className, ...children) => {
 
 const wanted = { from: 'en', to: 'nl', levels: ['a1'], offTopics: [], mode: null, articles: true, quizzes: ['article'] };
 let choices, queue, correct;
+// De laatste keuzes blijven bewaard; zonder opslag (bv. privémodus) start de app met de standaard.
+try { Object.assign(wanted, JSON.parse(localStorage.getItem('flashcards-settings'))); } catch {}
+
+const t = text => translateText(wanted.from, text);
 
 function openScreen(name) {
   for (const id of ['setup-screen', 'practice-screen']) byId(id).hidden = id !== name;
@@ -16,7 +20,7 @@ function openScreen(name) {
 
 function optionGroup(name, title, type, options, isChecked, onChange) {
   return element('fieldset', `option-group ${name}`,
-    element('legend', 'option-group-title', title),
+    element('legend', 'option-group-title', t(title)),
     element('div', 'option-list', ...options.map(([value, text]) => {
       const input = element('input', 'option-input');
       input.type = type;
@@ -24,19 +28,25 @@ function optionGroup(name, title, type, options, isChecked, onChange) {
       input.id = `${name}-${value}`;
       input.checked = isChecked(value);
       input.onchange = () => {
+        const scrolled = window.scrollY;   // opnieuw opbouwen mag de pagina niet verschuiven
         onChange(value, input.checked);
         renderSetup();
         byId(input.id)?.focus({ preventScroll: true });
+        window.scrollTo(0, scrolled);
       };
-      return element('label', `option ${name}-option`, input, element('span', 'option-label', text));
+      return element('label', `option ${name}-option`, input, element('span', 'option-label', t(text)));
     })));
 }
 
 const toggle = (list, value, on) => on ? [...list, value] : list.filter(item => item !== value);
 
 function renderSetup() {
-  choices = choicesFor(decks, languageNames, wanted);
+  choices = choicesFor(decks, languageNames, wanted, t);
+  document.documentElement.lang = wanted.from;
+  for (const [id, text] of [['setup-title', 'Wat wil je leren?'], ['start-button', 'Starten'], ['practice-back-button', 'Terug'],
+    ['flip-button', 'Draai om'], ['wrong-button', 'Wist ik niet'], ['right-button', 'Wist ik'], ['next-button', 'Volgende']]) byId(id).textContent = t(text);
   wanted.mode = choices.mode;
+  try { localStorage.setItem('flashcards-settings', JSON.stringify(wanted)); } catch {}
   const groups = [['from', 'Vanuit'], ['to', 'Naar']].map(([side, title]) => optionGroup(side, title, 'radio',
     Object.entries(languageNames), id => id === wanted[side], id => wanted[side] = id));
   groups.push(optionGroup('levels', 'Niveau', 'checkbox',
@@ -56,7 +66,7 @@ function renderSetup() {
     [['show', 'Lidwoord ervoor tonen']], () => wanted.articles, (value, on) => wanted.articles = on));
   byId('setup-options').replaceChildren(...groups);
   byId('start-button').disabled = !choices.ready;
-  byId('start-message').textContent = choices.ready ? '' : 'Kies minstens één onderwerp en lidwoord.';
+  byId('start-message').textContent = choices.ready ? '' : t('Kies minstens één onderwerp en lidwoord.');
 }
 
 const cache = new Map();
@@ -81,7 +91,7 @@ async function start() {
       return joinWords(dutch, wanted, from, to);
     }))).flat();
   } catch {
-    byId('start-message').textContent = 'De woordenlijst laden lukt niet. Controleer je internet en probeer opnieuw.';
+    byId('start-message').textContent = t('De woordenlijst laden lukt niet. Controleer je internet en probeer opnieuw.');
     return;
   } finally {
     byId('setup-options').inert = false;
@@ -89,7 +99,7 @@ async function start() {
   }
   queue = shuffle(makeCards(words, wanted));
   if (!queue.length) {
-    byId('start-message').textContent = 'Voor deze keuze zijn er nog geen woorden.';
+    byId('start-message').textContent = t('Voor deze keuze zijn er nog geen woorden.');
     return;
   }
   byId('start-message').textContent = '';
@@ -105,8 +115,8 @@ function show(...bars) {
 
 function renderCard() {
   const card = queue[0];
-  byId('remaining-count').textContent = card ? `Nog ${queue.length}` : '';
-  byId('card-question').replaceChildren(...!card ? ['Klaar! 🎉']
+  byId('remaining-count').textContent = card ? t('Nog {count}').replace('{count}', queue.length) : '';
+  byId('card-question').replaceChildren(...!card ? [t('Klaar! 🎉')]
     : card.choices ? [element('span', 'card-blank', '___'), ` ${card.word}`]
     : [card.question]);
   byId('card-answer').textContent = card?.shown ?? '';

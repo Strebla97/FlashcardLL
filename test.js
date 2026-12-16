@@ -56,18 +56,32 @@ for (const deck of decks) {
     for (const [key, translation] of rows) assert.ok(keys.has(key) && translation, `${file}: ${key}`);
   }
 }
+// Elke menutekst heeft een Engelse en Spaanse vertaling
+const { texts } = require('./texts.js');
+const { quizzes } = require('./cards.js');
+const source = fs.readFileSync('app.js', 'utf8') + fs.readFileSync('cards.js', 'utf8');
+const used = [...source.matchAll(/(?:\bt\(|optionGroup\('\w+', |\['[\w-]+', )'([^']*[A-Z !?][^']*|de of het)'/g)].map(match => match[1])
+  .concat(Object.values(languageNames), decks.map(deck => deck.topic), quizzes.map(quiz => quiz.label));
+for (const language of ['en', 'es']) {
+  assert.deepStrictEqual(used.filter(text => !texts[language][text]), [], language);
+  assert.deepStrictEqual(Object.keys(texts[language]), Object.keys(texts.en));
+}
+
 // De bediening, met een nagebootste pagina
 const vm = require('node:vm');
 const ids = {};
 const node = () => ({ children: [], append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; }, focus() {},
   get firstChild() { return this.children[0]; }, querySelector() { return node(); }, classList: { add() {} }, set id(value) { ids[value] = this; } });
+const stored = { 'flashcards-settings': '{"from":"es","levels":["a1"]}' };
 const page = {
-  document: { getElementById: id => ids[id] ??= node(), createElement: node }, window: { scrollTo() {} },
+  localStorage: { getItem: key => stored[key], setItem: (key, value) => { stored[key] = value; } },
+  document: { documentElement: {}, getElementById: id => ids[id] ??= node(), createElement: node }, window: { scrollTo() {} },
   fetch: async file => ({ ok: true, text: async () => fs.readFileSync(file, 'utf8') }),
 };
 vm.createContext(page);
-vm.runInContext(['decks.js', 'cards.js', 'app.js'].map(file => fs.readFileSync(file, 'utf8')).join('\n').replace(/^if \(typeof module.*$/gm, ''), page);
+vm.runInContext(['decks.js', 'texts.js', 'cards.js', 'app.js'].map(file => fs.readFileSync(file, 'utf8')).join('\n').replace(/^if \(typeof module.*$/gm, ''), page);
 vm.runInContext(`(async () => {
+  if (wanted.from !== 'es') throw new Error('de laatste keuzes moeten terugkomen');
   const box = byId('levels-a1');
   box.checked = false;
   box.onchange();

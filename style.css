@@ -2,6 +2,7 @@
 @media (prefers-color-scheme: dark) { :root { --page: #121214; --surface: #1e1e22; --text: #f0f0f3; --muted: #9c9ca8; --accent: #8c99ff; --good: #5fd394; --bad: #ff8a7d; } }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
+html { touch-action: pan-x pan-y; }  /* geen knijp- of dubbeltikzoom, ook op iOS */
 body { font: 17px/1.4 system-ui, sans-serif; background: var(--page); color: var(--text); }
 .flashcards-page { max-width: 440px; min-height: 100dvh; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; }
 .setup-options { display: flex; flex-direction: column; gap: 16px; }

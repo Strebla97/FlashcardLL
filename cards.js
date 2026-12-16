@@ -29,7 +29,7 @@ const unique = list => [...new Set(list)];
 const nounTopic = 'Zelfstandige naamwoorden';
 
 // Past de keuzes op elkaar aan: geeft per stap wat er kan, en de keuze die daarbij geldig is.
-const choicesFor = (decks, names, wanted) => {
+const choicesFor = (decks, names, wanted, t = text => text) => {
   const levels = unique(decks.map(deck => deck.level));
   const chosenLevels = levels.filter(level => wanted.levels.includes(level));
   const inLevels = decks.filter(deck => chosenLevels.includes(deck.level));
@@ -41,7 +41,7 @@ const choicesFor = (decks, names, wanted) => {
   const hasNouns = chosenTopics.includes(nounTopic);
   const modes = wanted.from === wanted.to
     ? [['word', 'Alleen het woord']]
-    : [['flip', 'Klik voor de vertaling'], ['both', 'Vertaling staat erbij'], ['word', `Alleen het woord in het ${names[wanted.to]}`]];
+    : [['flip', 'Klik voor de vertaling'], ['both', 'Vertaling staat erbij'], ['word', t('Alleen het woord in het {language}').replace('{language}', t(names[wanted.to]))]];
   if (wanted.to === 'nl' && hasNouns) modes.push(['quiz', 'Lidwoord kiezen']);
   const mode = modes.some(([id]) => id === wanted.mode) ? wanted.mode : modes[0][0];
 
