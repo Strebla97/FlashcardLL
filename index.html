@@ -6,163 +6,40 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Flashcards">
 <title>Flashcards</title>
-<style>
-  :root { color-scheme: light dark; --page: #f4f4f6; --surface: #fff; --text: #1b1b1f; --muted: #6b6b75; --accent: #4353d9; --good: #1d7a46; --bad: #b3362b; }
-  @media (prefers-color-scheme: dark) { :root { --page: #121214; --surface: #1e1e22; --text: #f0f0f3; --muted: #9c9ca8; --accent: #8c99ff; --good: #5fd394; --bad: #ff8a7d; } }
-  * { box-sizing: border-box; margin: 0; }
-  [hidden] { display: none !important; }
-  body { font: 17px/1.4 system-ui, sans-serif; background: var(--page); color: var(--text); }
-  .flashcards-page { max-width: 440px; min-height: 100dvh; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; }
-  .screen { flex: 1; display: flex; flex-direction: column; gap: 16px; }
-  .page-title { font-size: 28px; }
-  button, .edit-link { font: inherit; border: 0; border-radius: 16px; min-height: 56px; padding: 14px 18px; background: var(--surface); color: var(--text); cursor: pointer; }
-  button:focus-visible, .edit-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .language-button { font-weight: 600; min-height: 88px; }
-  .topic-menu { border: 0; padding: 0; }
-  .topic-menu-title { font-weight: 700; margin-bottom: 16px; }
-  .topic-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .topic-option { display: flex; align-items: center; gap: 10px; padding: 12px 16px; min-height: 56px; border-radius: 16px; background: var(--surface); font-weight: 600; cursor: pointer; }
-  .topic-checkbox { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
-  button:disabled { opacity: .45; cursor: default; }
-  .start-button { font-weight: 600; margin-top: auto; }
-  .edit-link { text-align: center; text-decoration: none; background: none; color: var(--muted); margin-top: auto; }
-  .topic-topbar, .practice-topbar { display: flex; justify-content: space-between; align-items: center; color: var(--muted); }
-  .flashcard { flex: 1; min-height: 280px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; text-align: center; padding: 24px; border-radius: 24px; background: var(--surface); overflow-wrap: anywhere; }
-  .card-question { font-size: 36px; font-weight: 700; }
-  .card-hint { color: var(--muted); }
-  .card-answer { font-size: 28px; color: var(--accent); }
-  .card-answer.answer-correct { color: var(--good); }
-  .card-answer.answer-wrong { color: var(--bad); }
-  .answer-bar { display: flex; gap: 12px; }
-  .answer-bar button { flex: 1; font-weight: 600; }
-  .confirm-button { background: var(--accent); color: var(--page); }
-</style>
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <main class="flashcards-page">
-  <section class="screen language-screen" id="language-screen">
-    <h1 class="page-title">Welke taal?</h1>
-    <button class="language-button spanish" data-language="spanish">Spaans</button>
-    <button class="language-button dutch" data-language="dutch">Nederlands</button>
-    <a class="edit-link" href="https://github.com/Strebla97/FlashcardLL/tree/main/words">Woorden aanpassen</a>
-  </section>
-
-  <section class="screen topic-screen" id="topic-screen" hidden>
-    <div class="topic-topbar"><button class="back-button" id="topic-back-button">Terug</button></div>
-    <fieldset class="topic-menu" id="topic-menu">
-      <legend class="topic-menu-title page-title">Wat wil je leren?</legend>
-      <div class="topic-list" id="topic-list"></div>
-    </fieldset>
-    <button class="start-button confirm-button" id="start-button">Starten</button>
+  <section class="screen setup-screen" id="setup-screen">
+    <h1 class="page-title setup-title">Wat wil je leren?</h1>
+    <div class="setup-options" id="setup-options"></div>
+    <div class="start-bar">
+      <p class="start-message" id="start-message" role="status"></p>
+      <button class="start-button confirm-button" id="start-button">Starten</button>
+    </div>
   </section>
 
   <section class="screen practice-screen" id="practice-screen" hidden>
-    <div class="practice-topbar">
-      <button class="back-button" id="back-button">Terug</button>
+    <div class="topbar practice-topbar">
+      <button class="back-button" id="practice-back-button">Terug</button>
       <span class="remaining-count" id="remaining-count"></span>
     </div>
     <div class="flashcard" aria-live="polite">
-      <p class="card-hint" id="card-hint"></p>
       <p class="card-question" id="card-question"></p>
       <p class="card-answer" id="card-answer"></p>
-      <p class="card-explanation card-hint" id="card-explanation"></p>
+      <p class="card-explanation" id="card-explanation"></p>
     </div>
     <div class="answer-bar flip-bar" id="flip-bar"><button class="flip-button confirm-button" id="flip-button">Draai om</button></div>
     <div class="answer-bar rating-bar" id="rating-bar">
-      <button class="wrong-button">Wist ik niet</button>
-      <button class="right-button confirm-button">Wist ik</button>
+      <button class="wrong-button" id="wrong-button">Wist ik niet</button>
+      <button class="right-button confirm-button" id="right-button">Wist ik</button>
     </div>
     <div class="answer-bar article-bar" id="article-bar"></div>
     <div class="answer-bar next-bar" id="next-bar"><button class="next-button confirm-button" id="next-button">Volgende</button></div>
   </section>
 </main>
-<script src="cards.js"></script>
-<script>
-const byId = id => document.getElementById(id);
-const languages = { spanish: ['words/spaans.txt', spanishCards], dutch: ['words/nederlands.txt', dutchCards] };
-let language, cards, queue, correct;
-
-function openScreen(name) {
-  for (const id of ['language-screen', 'topic-screen', 'practice-screen']) byId(id).hidden = id !== name;
-}
-
-const checkedTopics = () => [...document.querySelectorAll('.topic-checkbox:checked')].map(box => box.value);
-const updateStart = () => { byId('start-button').disabled = !checkedTopics().length; };
-
-async function chooseLanguage(name) {
-  const [file, parse] = languages[name];
-  try {
-    const response = await fetch(file, { cache: 'no-cache' });
-    if (!response.ok) throw new Error(response.status);
-    cards = parse(await response.text());
-  } catch {
-    alert('De woordenlijst laden lukt niet. Controleer je internet en probeer opnieuw.');
-    return;
-  }
-  language = name;
-  byId('topic-list').replaceChildren(...[...new Set(cards.map(card => card.group))].map(group => {
-    const label = document.createElement('label');
-    const box = document.createElement('input');
-    label.className = 'topic-option';
-    box.className = 'topic-checkbox';
-    box.type = 'checkbox';
-    box.value = group;
-    box.checked = true;
-    box.onchange = updateStart;
-    label.append(box, group);
-    return label;
-  }));
-  updateStart();
-  openScreen('topic-screen');
-}
-
-function show(...bars) {
-  for (const id of ['flip-bar', 'rating-bar', 'article-bar', 'next-bar']) byId(id).hidden = !bars.includes(id);
-}
-
-function render() {
-  const card = queue[0];
-  byId('remaining-count').textContent = card ? `Nog ${queue.length}` : '';
-  byId('card-hint').textContent = card?.hint ?? '';
-  byId('card-question').textContent = card ? card.question ?? `___ ${card.word}` : 'Klaar! 🎉';
-  byId('card-answer').textContent = byId('card-explanation').textContent = '';
-  byId('card-answer').className = 'card-answer';
-  byId('article-bar').replaceChildren(...(card?.choices ?? []).map(choice => {
-    const button = document.createElement('button');
-    button.className = `article-button ${choice}`;
-    button.textContent = choice;
-    button.onclick = () => choose(choice);
-    return button;
-  }));
-  show(...card ? [language === 'spanish' ? 'flip-bar' : 'article-bar'] : []);
-}
-
-function advance(wasCorrect) {
-  queue = nextQueue(queue, wasCorrect);
-  render();
-}
-
-for (const button of document.querySelectorAll('.language-button')) button.onclick = () => chooseLanguage(button.dataset.language);
-byId('topic-back-button').onclick = () => openScreen('language-screen');
-byId('start-button').onclick = () => {
-  const chosen = checkedTopics();
-  queue = shuffle(cards.filter(card => chosen.includes(card.group)));
-  openScreen('practice-screen');
-  render();
-};
-byId('back-button').onclick = () => openScreen('topic-screen');
-byId('flip-button').onclick = () => { byId('card-answer').textContent = queue[0].answer; show('rating-bar'); };
-document.querySelector('.wrong-button').onclick = () => advance(false);
-document.querySelector('.right-button').onclick = () => advance(true);
-function choose(choice) {
-  const card = queue[0];
-  correct = choice === card.answer;
-  byId('card-answer').textContent = correct ? `Goed: ${card.answer}` : `Fout, het is ‘${card.answer}’`;
-  byId('card-answer').classList.add(correct ? 'answer-correct' : 'answer-wrong');
-  byId('card-explanation').textContent = `${card.answer} ${card.word}`;
-  show('next-bar');
-}
-byId('next-button').onclick = () => advance(correct);
-</script>
+<script src="decks.js?v=6"></script>
+<script src="cards.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

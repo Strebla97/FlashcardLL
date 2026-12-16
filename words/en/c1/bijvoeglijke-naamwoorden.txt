@@ -1,0 +1,4 @@
+achterstallig = overdue
+farmaceutisch = pharmaceutical
+toxisch = toxic
+vierdaags = lasting or consisting of four days, four-day

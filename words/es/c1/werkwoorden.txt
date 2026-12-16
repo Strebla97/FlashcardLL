@@ -1,0 +1,5 @@
+getuigen = testificar
+hergebruiken = reutilizar
+manipuleren = manipular
+offeren = sacrificar
+ontfutselen = sonsacar

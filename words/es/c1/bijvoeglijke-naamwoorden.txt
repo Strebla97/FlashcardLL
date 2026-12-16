@@ -1,0 +1,4 @@
+achterstallig = atrasado
+farmaceutisch = farmacéutico
+toxisch = tóxico
+vierdaags = de cuatro días
