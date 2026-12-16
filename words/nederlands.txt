@@ -1,0 +1,21 @@
+# Eén woord per regel, met de of het ervoor (enkelvoud)
+het huis
+de auto
+de hond
+de kat
+het boek
+de tafel
+het kind
+de man
+de vrouw
+het meisje
+de jongen
+de fiets
+het raam
+de deur
+het bed
+de stoel
+het brood
+de appel
+het ei
+de stad
