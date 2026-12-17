@@ -19,11 +19,9 @@ const joinWords = (dutchText, { from, to }, fromText, toText) => {
   });
 };
 
-const quizzes = [
-  { id: 'article', label: 'de of het', choices: ['de', 'het'] },
-  { id: 'near', label: 'deze of dit', choices: ['deze', 'dit'] },
-  { id: 'far', label: 'die of dat', choices: ['die', 'dat'] },
-];
+// Elk lidwoord is los te kiezen; `article` is het lidwoord dat het woord zelf heeft (de of het).
+const quizzes = [['de', 'het'], ['deze', 'dit'], ['die', 'dat']].flatMap(choices => choices.map((id, index) =>
+  ({ id, choices, article: ['de', 'het'][index] })));
 
 const unique = list => [...new Set(list)];
 const nounTopic = 'Zelfstandige naamwoorden';
@@ -56,9 +54,11 @@ const choicesFor = (decks, names, wanted, t = text => text) => {
 const makeCards = (entries, { from, to, mode, articles, quizzes: chosen }) => {
   if (mode === 'quiz') {
     const active = quizzes.filter(quiz => chosen.includes(quiz.id));
-    return entries.filter(entry => entry.article).map(({ article, word }) => {
-      const quiz = active[Math.floor(Math.random() * active.length)];
-      return { question: `___ ${word}`, word, choices: quiz.choices, answer: quiz.choices[article === 'de' ? 0 : 1] };
+    return entries.flatMap(({ article, word }) => {
+      const fits = active.filter(quiz => quiz.article === article);
+      if (!fits.length) return [];
+      const quiz = fits[Math.floor(Math.random() * fits.length)];
+      return [{ question: `___ ${word}`, word, choices: quiz.choices, answer: quiz.id }];
     });
   }
   const show = (language, text) => {

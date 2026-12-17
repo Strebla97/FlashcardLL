@@ -13,7 +13,7 @@ const spanish = 'de hond = el perro\nde aap = el mono';
 assert.deepStrictEqual(joinWords(dutch, { from: 'en', to: 'es' }, english, spanish), [{ article: 'de', word: 'hond', from: 'dog', to: 'el perro' }]);
 assert.strictEqual(joinWords(dutch, { from: 'nl', to: 'nl' }).length, 3);
 
-const wanted = { from: 'en', to: 'nl', levels: ['c2'], offTopics: [], mode: null, articles: true, quizzes: ['far'] };
+const wanted = { from: 'en', to: 'nl', levels: ['c2'], offTopics: [], mode: null, articles: true, quizzes: ['die'] };
 const choose = changes => choicesFor(decks, languageNames, { ...wanted, ...changes });
 assert.deepStrictEqual(choose().topics, ['Zelfstandige naamwoorden']); // C2 heeft geen werkwoorden
 assert.deepStrictEqual(choose().modes.map(([id]) => id), ['flip', 'both', 'word', 'quiz']);
@@ -58,10 +58,9 @@ for (const deck of decks) {
 }
 // Elke menutekst heeft een Engelse en Spaanse vertaling
 const { texts } = require('./texts.js');
-const { quizzes } = require('./cards.js');
 const source = fs.readFileSync('app.js', 'utf8') + fs.readFileSync('cards.js', 'utf8');
-const used = [...source.matchAll(/(?:\bt\(|optionGroup\('\w+', |\['[\w-]+', )'([^']*[A-Z !?][^']*|de of het)'/g)].map(match => match[1])
-  .concat(Object.values(languageNames), decks.map(deck => deck.topic), quizzes.map(quiz => quiz.label));
+const used = [...source.matchAll(/(?:\bt\(|optionGroup\('\w+', |\['[\w-]+', )'([^']*[A-Z !?][^']*)'/g)].map(match => match[1])
+  .concat(Object.values(languageNames), decks.map(deck => deck.topic));
 for (const language of ['en', 'es']) {
   assert.deepStrictEqual(used.filter(text => !texts[language][text]), [], language);
   assert.deepStrictEqual(Object.keys(texts[language]), Object.keys(texts.en));

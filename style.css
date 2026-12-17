@@ -24,6 +24,7 @@ button:disabled { opacity: .45; cursor: default; }
 .option-group-title { font-weight: 700; margin-bottom: 8px; }
 .option-list { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .option-group.from .option-list, .option-group.to .option-list, .option-group.levels .option-list { grid-template-columns: repeat(3, 1fr); }
+.option-group.quizzes .option-list { grid-template-columns: repeat(2, 1fr); }
 .option-group.levels .option-list { grid-template-rows: repeat(2, auto); grid-auto-flow: column; }
 .option { position: relative; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 48px; padding: 8px 10px; border-radius: 16px; background: var(--surface); cursor: pointer; }
 .option:has(:checked) { background: var(--accent); color: var(--page); font-weight: 600; }

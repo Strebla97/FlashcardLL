@@ -6,10 +6,11 @@ const element = (tag, className, ...children) => {
   return node;
 };
 
-const wanted = { from: 'en', to: 'nl', levels: ['a1'], offTopics: [], mode: null, articles: true, quizzes: ['article'] };
+const wanted = { from: 'en', to: 'nl', levels: ['a1'], offTopics: [], mode: null, articles: true, quizzes: ['de', 'het'] };
 let choices, queue, correct;
 // De laatste keuzes blijven bewaard; zonder opslag (bv. privémodus) start de app met de standaard.
 try { Object.assign(wanted, JSON.parse(localStorage.getItem('flashcards-settings'))); } catch {}
+wanted.quizzes = wanted.quizzes.filter(id => quizzes.some(quiz => quiz.id === id));   // oude opslag had 'article', 'near', 'far'
 
 const t = text => translateText(wanted.from, text);
 
@@ -60,7 +61,7 @@ function renderSetup() {
     topic => !wanted.offTopics.includes(topic), (topic, on) => wanted.offTopics = toggle(wanted.offTopics, topic, !on)));
   groups.push(optionGroup('modes', 'Hoe wil je oefenen?', 'radio', choices.modes, id => id === choices.mode, id => wanted.mode = id));
   if (choices.mode === 'quiz') groups.push(optionGroup('quizzes', 'Welke lidwoorden?', 'checkbox',
-    quizzes.map(quiz => [quiz.id, quiz.label]),
+    quizzes.map(quiz => [quiz.id, quiz.id]),
     id => wanted.quizzes.includes(id), (id, on) => wanted.quizzes = toggle(wanted.quizzes, id, on)));
   if (choices.canHideArticles) groups.push(optionGroup('articles', 'Lidwoorden', 'checkbox',
     [['show', 'Lidwoord ervoor tonen']], () => wanted.articles, (value, on) => wanted.articles = on));
