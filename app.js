@@ -6,7 +6,7 @@ const element = (tag, className, ...children) => {
   return node;
 };
 
-const wanted = { from: 'en', to: 'nl', levels: ['a1'], offTopics: [], mode: null, articles: true, quizzes: ['de', 'het'] };
+const wanted = { from: 'en', to: 'nl', levels: ['a1'], offTopics: [], mode: null, articles: true, quizzes: ['de', 'het'], reveal: false };
 let choices, queue, correct;
 // De laatste keuzes blijven bewaard; zonder opslag (bv. privémodus) start de app met de standaard.
 try { Object.assign(wanted, JSON.parse(localStorage.getItem('flashcards-settings'))); } catch {}
@@ -63,6 +63,8 @@ function renderSetup() {
   if (choices.mode === 'quiz') groups.push(optionGroup('quizzes', 'Welke lidwoorden?', 'checkbox',
     quizzes.map(quiz => [quiz.id, quiz.id]),
     id => wanted.quizzes.includes(id), (id, on) => wanted.quizzes = toggle(wanted.quizzes, id, on)));
+  if (choices.mode === 'quiz') groups.push(optionGroup('reveal', 'Antwoord', 'checkbox',
+    [['show', 'Lidwoord al invullen']], () => wanted.reveal, (value, on) => wanted.reveal = on));
   if (choices.canHideArticles) groups.push(optionGroup('articles', 'Lidwoorden', 'checkbox',
     [['show', 'Lidwoord ervoor tonen']], () => wanted.articles, (value, on) => wanted.articles = on));
   byId('setup-options').replaceChildren(...groups);
@@ -128,6 +130,7 @@ function renderCard() {
     return button;
   }));
   if (!card) show();
+  else if (card.choices && wanted.reveal) { correct = true; showAnswer(card.answer); show('next-bar'); }
   else if (card.choices) show('article-bar');
   else if (card.answer) show('flip-bar');
   else show(card.shown ? 'next-bar' : 'rating-bar');
@@ -138,12 +141,16 @@ function advance(wasCorrect) {
   renderCard();
 }
 
+function showAnswer(choice) {
+  const blank = byId('card-question').firstChild;
+  blank.textContent = choice;
+  blank.classList.add(choice === queue[0].answer ? 'answer-correct' : 'answer-wrong');
+}
+
 function chooseArticle(choice) {
   const card = queue[0];
   correct = choice === card.answer;
-  const blank = byId('card-question').firstChild;
-  blank.textContent = choice;
-  blank.classList.add(correct ? 'answer-correct' : 'answer-wrong');
+  showAnswer(choice);
   if (!correct) byId('card-explanation').textContent = `${card.answer} ${card.word}`;
   show('next-bar');
 }
