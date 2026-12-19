@@ -11,6 +11,9 @@ const wanted = { roundSize: 10, blockSize: 0, accent: null, ui: 'nl', from: 'en'
 let blocks, blockIndex, blockCards, choices, queue, correct, allCards, roundNumber, roundTotal, answered, firstTry, learned, resetArmed;
 let progress = {};
 try { progress = loadProgress(JSON.parse(localStorage.getItem('flashcards-progress'))); } catch {}
+let assignments = {};   // per bundel welke kaarten in welk blok zitten, zodat blokken niet verschuiven als er woorden bijkomen
+try { assignments = JSON.parse(localStorage.getItem('flashcards-assignments')) || {}; } catch {}
+const saveAssignments = () => { try { localStorage.setItem('flashcards-assignments', JSON.stringify(assignments)); } catch {} };
 let history = {};   // per blok de keuzes en de laatste scores, zodat je ze in Voortgang weer kunt openen
 try { history = JSON.parse(localStorage.getItem('flashcards-blocks')) || {}; } catch {}
 const saveHistory = () => { try { localStorage.setItem('flashcards-blocks', JSON.stringify(history)); } catch {} };
@@ -100,7 +103,7 @@ function renderProgress() {
 
 function resetProgress(ids) {
   if (ids) ids.forEach(id => delete progress[id]);
-  else { progress = {}; history = {}; saveHistory(); }
+  else { progress = {}; history = {}; assignments = {}; saveHistory(); saveAssignments(); }
   saveProgress();
 }
 
@@ -200,7 +203,10 @@ async function start(resumeIndex) {   // resumeIndex: meteen dat blok openen (va
     return;
   }
   byId('start-message').textContent = '';
-  blocks = chunk(allCards, wanted.blockSize);
+  const layout = assignBlocks(allCards, assignments[groupOf({ settings: wanted })], wanted.blockSize, wanted);
+  blocks = layout.blocks;
+  assignments[groupOf({ settings: wanted })] = layout.ids;
+  saveAssignments();
   if (resumeIndex < blocks.length) selectBlock(resumeIndex);
   else if (blocks.length === 1) selectBlock(0);
   else showBlocks();
@@ -222,18 +228,18 @@ const cardLabel = card => card.choices ? card.word : card.question;
 const blockInfo = ({ levels, offTopics, mode }) => [levels.map(level => level.toUpperCase()).join(', '),
   unique(decks.map(deck => deck.topic)).filter(topic => !offTopics.includes(topic)).map(topic => t(topic)).join(', '), t(modeNames[mode] ?? '')].filter(Boolean).join(' · ');
 
-function blockItem({ number, first, total, counts, label, suggested, examples = [], onclick, onremove }) {
+function blockItem({ number, total, counts, suggested, examples = [], onclick, onremove }) {
   const bar = element('div', 'block-bar', ...['known', 'almost', 'unknown'].map(box => {
     const part = element('div', `block-bar-part ${box}`);
     part.style.width = `${counts[box] / total * 100}%`;
     return part;
   }));
-  const range = fill(t('Woord {from}–{to}'), { from: first, to: first + total - 1 });
+  const legend = element('div', 'block-legend', ...[['known', 'Wist ik'], ['almost', 'Bijna'], ['unknown', 'Niet'], ['fresh', 'Nieuw']].map(([box, name]) =>
+    element('span', `block-legend-item ${box}`, element('span', 'block-legend-dot'), `${t(name)} ${counts[box]}`)));
   const item = element('button', `block-item${suggested ? ' suggested' : ''}`,
-    element('span', 'block-name', fill(t('Blok {block}'), { block: number }), element('span', 'block-suggested', label ?? '')),
-    element('span', 'block-range', range),
-    ...examples.length ? [element('span', 'block-examples', fill(t('Bijvoorbeeld: {words}'), { words: examples.join(', ') }))] : [], bar,
-    element('span', 'block-scores', fill(t('Wist ik: {known} · Bijna: {almost} · Niet: {unknown} · Nieuw: {fresh}'), counts)));
+    element('span', 'block-name', fill(t('Blok {block}'), { block: number })),
+    ...examples.length ? [element('span', 'block-examples', fill(t('Bijvoorbeeld: {words}'), { words: examples.join(', ') }))] : [],
+    element('span', 'block-progress', bar, element('span', 'block-percentage', `${Math.round(counts.known / total * 100)}%`)), legend);
   item.onclick = onclick;
   return onremove ? element('div', 'block-row', item, moreMenu([{ label: t('Verwijderen'), confirm: true, run: onremove }])) : item;
 }
@@ -241,8 +247,8 @@ function blockItem({ number, first, total, counts, label, suggested, examples = 
 function showBlocks() {
   const suggested = blocks.findIndex(block => boxCounts(block, progress, wanted).known < block.length);
   byId('block-list').replaceChildren(...blocks.map((block, index) => blockItem({
-    number: index + 1, first: blocks.slice(0, index).flat().length + 1, total: block.length, counts: boxCounts(block, progress, wanted),
-    suggested: index === suggested, label: index === suggested ? t('Verder') : '', examples: block.slice(0, 3).map(cardLabel), onclick: () => selectBlock(index),
+    number: index + 1, total: block.length, counts: boxCounts(block, progress, wanted),
+    suggested: index === suggested, examples: block.slice(0, 3).map(cardLabel), onclick: () => selectBlock(index),
   })));
   byId('blocks-info').textContent = `${pairTitle(wanted)} · ${blockInfo(wanted)}`;
   openScreen('blocks-screen');
@@ -265,7 +271,7 @@ function moreMenu(items) {
     choice.onclick = () => {
       if (confirm && choice.textContent !== t('Weet je het zeker?')) { choice.textContent = t('Weet je het zeker?'); choice.classList.toggle('armed', true); return; }
       closeMoreMenu();
-      run();
+      return run();
     };
     return choice;
   }));
@@ -277,7 +283,10 @@ function moreMenu(items) {
 
 function bundleMenu(group) {
   const key = groupOf(group[0]), on = pinned.includes(key);
+  const count = assignments[key]?.length;
   return moreMenu([
+    // alleen bij een bundel met meerdere blokken (of een onbekend aantal): kies een ander blok uit de hele bundel
+    ...group[0].settings.blockSize && count !== 1 ? [{ label: count ? fill(t('Alle blokken ({count})'), { count }) : t('Alle blokken'), run: () => openBundle(group[0].settings) }] : [],
     { label: t(on ? 'Losmaken' : 'Bovenaan vastzetten'), run: () => {
       pinned = on ? pinned.filter(item => item !== key) : [...pinned, key];
       try { localStorage.setItem('flashcards-pinned', JSON.stringify(pinned)); } catch {}
@@ -290,17 +299,23 @@ function bundleMenu(group) {
 function removeGroup(group) {
   group.forEach(record => delete history[blockKey(record.settings, record.index)]);
   saveHistory();
+  delete assignments[groupOf(group[0])];
+  saveAssignments();
   pinned = pinned.filter(key => key !== groupOf(group[0]));
   try { localStorage.setItem('flashcards-pinned', JSON.stringify(pinned)); } catch {}
   renderHistory();
 }
 
-async function resumeBlock(record) {
-  Object.assign(wanted, record.settings);
+// Zet de keuzes van een bundel terug en opent een blok (index) of, zonder index, de lijst met alle blokken.
+let fromHistory = false;
+async function openBundle(settings, index) {
+  Object.assign(wanted, settings);
   validateSettings();
   renderSetup();
-  await start(record.index);
+  fromHistory = true;
+  await start(index);
 }
+const resumeBlock = record => openBundle(record.settings, record.index);
 
 function renderHistory() {
   openMenu = null;
@@ -315,8 +330,8 @@ function renderHistory() {
     element('div', 'history-group-header', element('h2', 'history-group-title', `${pinned.includes(groupOf(group[0])) ? '📌 ' : ''}${pairTitle(group[0].settings)}`), bundleMenu(group)),
     element('p', 'history-group-info', blockInfo(group[0].settings)),
     ...group.map(record => blockItem({
-      number: record.index + 1, first: record.first, total: record.total, counts: record.counts,
-      label: t('Doorgaan'), examples: record.examples, onclick: () => resumeBlock(record),
+      number: record.index + 1, total: record.total, counts: record.counts,
+      examples: record.examples, onclick: () => resumeBlock(record),
       onremove: () => { delete history[blockKey(record.settings, record.index)]; saveHistory(); renderHistory(); },
     })))));
 }
@@ -333,7 +348,7 @@ function saveBlock(index = blockIndex) {
   const keys = ['from', 'to', 'mode', 'levels', 'offTopics', 'articles', 'quizzes', 'reveal', 'blockSize', 'roundSize'];
   history[blockKey(wanted, index)] = {
     settings: Object.fromEntries(keys.map(name => [name, wanted[name]])), index,
-    first: blocks.slice(0, index).flat().length + 1, total: blocks[index].length,
+    total: blocks[index].length,
     counts: boxCounts(blocks[index], progress, wanted), examples: blocks[index].slice(0, 3).map(cardLabel), updated: Date.now(),
   };
   saveHistory();
@@ -476,10 +491,10 @@ document.addEventListener('click', event => {
 byId('practice-tab').onclick = showSetup;
 byId('history-tab').onclick = showHistory;
 byId('app-language-button').onclick = () => setAppLanguageMenu(byId('app-language-menu').hidden);
-byId('start-button').onclick = () => start();
+byId('start-button').onclick = () => { fromHistory = false; start(); };
 byId('practice-back-button').onclick = showSetup;
 byId('stop-button').onclick = showSetup;
-byId('blocks-back-button').onclick = showSetup;
+byId('blocks-back-button').onclick = () => fromHistory ? showHistory() : showSetup();
 byId('blocks-button').onclick = showBlocks;
 byId('next-block-button').onclick = () => selectBlock(blockIndex + 1);
 byId('next-round-button').onclick = startRound;

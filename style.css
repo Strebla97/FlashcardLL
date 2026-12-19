@@ -93,10 +93,16 @@ button:disabled { opacity: .45; cursor: default; }
 .block-list { display: flex; flex-direction: column; gap: 12px; }
 .block-item { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 16px; text-align: left; }
 .block-item.suggested { outline: 3px solid var(--accent); }
-.block-name { display: flex; justify-content: space-between; font-weight: 700; }
-.block-suggested { color: var(--accent); }
-.block-range, .block-scores, .block-examples, .history-group-info, .blocks-info { font-size: 14px; color: var(--muted); }
-.block-bar { display: flex; height: 10px; border-radius: 5px; background: var(--page); overflow: hidden; }
+.block-name { font-weight: 700; }
+.block-examples, .history-group-info, .blocks-info { font-size: 14px; color: var(--muted); }
+.block-progress { display: flex; align-items: center; gap: 10px; }
+.block-bar { flex: 1; display: flex; height: 10px; border-radius: 5px; background: var(--page); overflow: hidden; }
+.block-percentage { min-width: 3ch; text-align: right; font-size: 14px; color: var(--muted); }
+.block-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 14px; color: var(--muted); }
+.block-legend-dot { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; border: 1px solid var(--muted); }
+.block-legend-item.known .block-legend-dot { background: var(--good); border-color: var(--good); }
+.block-legend-item.almost .block-legend-dot { background: #e0a526; border-color: #e0a526; }
+.block-legend-item.unknown .block-legend-dot { background: var(--bad); border-color: var(--bad); }
 .block-bar-part.known { background: var(--good); }
 .block-bar-part.almost { background: #e0a526; }
 .block-bar-part.unknown { background: var(--bad); }

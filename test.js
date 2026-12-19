@@ -1,7 +1,7 @@
 const assert = require('node:assert');
 const fs = require('node:fs');
 const { languageNames, decks, deckFile } = require('./decks.js');
-const { parseLines, joinWords, choicesFor, makeCards, nextQueue, cardId, isKnown, record, loadProgress, nextRound, chunk, boxCounts } = require('./cards.js');
+const { parseLines, joinWords, choicesFor, makeCards, nextQueue, cardId, isKnown, record, loadProgress, nextRound, chunk, assignBlocks, boxCounts } = require('./cards.js');
 
 assert.deepStrictEqual(parseLines('# x\nhet huis = house\nlopen\n'), [['het huis', 'house'], ['lopen']]);
 assert.deepStrictEqual(nextQueue([{ n: 1 }, { n: 2 }], 'known').map(card => card.n), [2]);
@@ -119,13 +119,18 @@ vm.runInContext(`(async () => {
   byId('history-tab').onclick();
   if (byId('history-screen').hidden !== false || byId('history-list').children.length !== 1) throw new Error('Voortgang toont de gespeelde blokken per taal');
   const menu = () => byId('history-list').children[0].children[0].children[1];   // drie puntjes van de bundel
-  menu().children[0].onclick(); menu().children[1].children[0].onclick();   // menu open, vastzetten
+  menu().children[0].onclick(); menu().children[1].children[1].onclick();   // menu open, vastzetten (na 'Alle blokken')
   if (!JSON.parse(localStorage.getItem('flashcards-pinned')).length) throw new Error('vastzetten wordt niet bewaard');
+  menu().children[0].onclick();
+  await menu().children[1].children[0].onclick();   // 'Alle blokken' van de bundel
+  if (byId('blocks-screen').hidden !== false) throw new Error('Alle blokken opent het blokkenscherm van de bundel');
+  byId('blocks-back-button').onclick();
+  if (byId('history-screen').hidden !== false) throw new Error('terug gaat naar Voortgang');
   await byId('history-list').children[0].children[2].children[0].onclick();   // eerste blok in de lijst: meteen verder
   if (byId('practice-screen').hidden || blockIndex !== 1) throw new Error('een blok in Voortgang start meteen een ronde');
   byId('history-tab').onclick();
   menu().children[0].onclick();   // menu open
-  const remove = () => menu().children[1].children[1];
+  const remove = () => menu().children[1].children[2];
   remove().onclick();
   if (!Object.keys(history).length) throw new Error('eerste tik verwijdert nog niet');
   remove().onclick();
@@ -159,6 +164,12 @@ vm.runInContext(`(async () => {
   assert.strictEqual(nextRound(cards.slice(0, 1), progress, wanted, 10)[0], cards[0]);   // alles geleerd: herhalen
   assert.deepStrictEqual(chunk([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
   assert.deepStrictEqual(chunk([1, 2], 0), [[1, 2]]);
+  const layout = assignBlocks(cards.slice(0, 5), null, 2, wanted);
+  assert.deepStrictEqual(layout.blocks.map(block => block.length), [2, 2, 1]);
+  // Er komen woorden bij (ook vooraan) en er verdwijnt er één: bestaande blokken blijven, het laatste blok wordt aangevuld, de rest begint een nieuw blok
+  const later = assignBlocks([cards[11], cards[10], ...cards.slice(1, 5), cards[9]], layout.ids, 2, wanted);
+  assert.deepStrictEqual(later.blocks.map(block => block.map(card => card.question)), [['q1'], ['q2', 'q3'], ['q4', 'q11'], ['q10', 'q9']]);
+  assert.strictEqual(assignBlocks(cards, layout.ids, 0, wanted).blocks[0].length, 12);   // 'Alles': één blok
   assert.deepStrictEqual(boxCounts(cards, progress, wanted), { known: 1, almost: 1, unknown: 1, fresh: 9 });
   assert.ok(isKnown(progress, id(cards[0])) && !isKnown(progress, id(cards[1])));
   assert.notStrictEqual(cardId(cards[0], { ...wanted, articles: true }), cardId(cards[0], { ...wanted, articles: false }));

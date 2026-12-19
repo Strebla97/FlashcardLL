@@ -126,10 +126,22 @@ const nextRound = (cards, progress, wanted, size) => {
 
 // Grote rondes ('blokken'): de kaarten van een keuze in vaste volgorde, in stukken van `size` (0 = alles in één blok).
 const chunk = (list, size) => size ? Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size)) : [list];
+// Blokken blijven zoals ze zijn als er woorden bijkomen: de opgeslagen indeling (lijsten met kaart-id's) blijft staan.
+// Nieuwe woorden vullen eerst het laatste blok aan tot `size`, de rest begint nieuwe blokken. Verdwenen woorden vallen uit hun blok.
+const assignBlocks = (cards, saved, size, wanted) => {
+  if (!size) return { blocks: [cards], ids: [] };
+  const byId = new Map(cards.map(card => [cardId(card, wanted), card]));
+  const kept = (saved ?? []).map(ids => ids.filter(id => byId.has(id))).filter(ids => ids.length);
+  const placed = new Set(kept.flat());
+  const added = cards.map(card => cardId(card, wanted)).filter(id => !placed.has(id));
+  if (kept.length) kept.at(-1).push(...added.splice(0, Math.max(0, size - kept.at(-1).length)));
+  const ids = [...kept, ...chunk(added, size)].filter(list => list.length);
+  return { blocks: ids.map(list => list.map(id => byId.get(id))), ids };
+};
 const boxCounts = (cards, progress, wanted) => {
   const counts = { known: 0, almost: 0, unknown: 0, fresh: 0 };
   for (const card of cards) counts[progress[cardId(card, wanted)]?.box ?? 'fresh']++;
   return counts;
 };
 
-if (typeof module !== 'undefined') module.exports = { parseLines, joinWords, quizzes, choicesFor, makeCards, shuffle, nextQueue, cardId, isKnown, record, loadProgress, nextRound, chunk, boxCounts };
+if (typeof module !== 'undefined') module.exports = { parseLines, joinWords, quizzes, choicesFor, makeCards, shuffle, nextQueue, cardId, isKnown, record, loadProgress, nextRound, chunk, assignBlocks, boxCounts };
