@@ -6,11 +6,16 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Flashcards">
 <title>Flashcards</title>
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
 <main class="flashcards-page">
   <header class="app-header" id="app-header">
+    <nav class="tab-bar" id="tab-bar">
+      <button class="tab practice-tab" id="practice-tab">Oefenen</button>
+      <button class="tab history-tab" id="history-tab">Voortgang</button>
+    </nav>
+    <input class="theme-color-input" id="theme-color-input" type="color">
     <button class="app-language-button" id="app-language-button" aria-haspopup="true" aria-expanded="false"></button>
     <div class="app-language-menu" id="app-language-menu" hidden></div>
   </header>
@@ -34,18 +39,32 @@
       <span class="remaining-count" id="remaining-count"></span>
     </div>
     <div class="round-progress" aria-hidden="true"><div class="round-progress-fill" id="round-progress-fill"></div></div>
-    <div class="flashcard" aria-live="polite">
+    <div class="flashcard" id="flashcard" aria-live="polite">
       <p class="card-question" id="card-question"></p>
       <p class="card-answer" id="card-answer"></p>
       <p class="card-explanation" id="card-explanation"></p>
+      <p class="card-hint" id="card-hint" hidden></p>
     </div>
-    <div class="answer-bar flip-bar" id="flip-bar"><button class="flip-button confirm-button" id="flip-button">Draai om</button></div>
     <div class="answer-bar rating-bar" id="rating-bar">
       <button class="wrong-button" id="wrong-button">Wist ik niet</button>
+      <button class="almost-button" id="almost-button">Wist ik bijna</button>
       <button class="right-button confirm-button" id="right-button">Wist ik</button>
     </div>
     <div class="answer-bar article-bar" id="article-bar"></div>
     <div class="answer-bar next-bar" id="next-bar"><button class="next-button confirm-button" id="next-button">Volgende</button></div>
+  </section>
+
+  <section class="screen history-screen" id="history-screen" hidden>
+    <h1 class="page-title history-title" id="history-title">Voortgang</h1>
+    <p class="history-empty" id="history-empty" hidden></p>
+    <div class="history-list" id="history-list"></div>
+  </section>
+
+  <section class="screen blocks-screen" id="blocks-screen" hidden>
+    <div class="topbar blocks-topbar"><button class="back-button" id="blocks-back-button">Terug</button></div>
+    <h1 class="page-title blocks-title" id="blocks-title">Kies een blok</h1>
+    <p class="blocks-info" id="blocks-info"></p>
+    <div class="block-list" id="block-list"></div>
   </section>
 
   <section class="screen summary-screen" id="summary-screen" hidden>
@@ -55,17 +74,20 @@
       <p class="summary-learned" id="summary-learned"></p>
       <div class="round-progress total-progress" aria-hidden="true"><div class="round-progress-fill" id="total-progress-fill"></div></div>
       <p class="summary-total" id="summary-total"></p>
+      <p class="summary-boxes" id="summary-boxes"></p>
     </div>
     <div class="answer-bar summary-bar">
       <button class="stop-button" id="stop-button">Stoppen</button>
+      <button class="blocks-button" id="blocks-button">Blokken</button>
       <button class="next-round-button confirm-button" id="next-round-button">Volgende ronde</button>
+      <button class="next-block-button confirm-button" id="next-block-button">Volgend blok</button>
       <button class="restart-button confirm-button" id="restart-button">Opnieuw beginnen</button>
     </div>
   </section>
 </main>
-<script src="decks.js?v=19"></script>
-<script src="texts.js?v=19"></script>
-<script src="cards.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="decks.js?v=32"></script>
+<script src="texts.js?v=32"></script>
+<script src="cards.js?v=32"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>

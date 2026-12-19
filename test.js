@@ -1,11 +1,17 @@
 const assert = require('node:assert');
 const fs = require('node:fs');
 const { languageNames, decks, deckFile } = require('./decks.js');
-const { parseLines, joinWords, choicesFor, makeCards, nextQueue, cardId, isKnown, record, nextRound } = require('./cards.js');
+const { parseLines, joinWords, choicesFor, makeCards, nextQueue, cardId, isKnown, record, loadProgress, nextRound, chunk, boxCounts } = require('./cards.js');
 
 assert.deepStrictEqual(parseLines('# x\nhet huis = house\nlopen\n'), [['het huis', 'house'], ['lopen']]);
-assert.deepStrictEqual(nextQueue([1, 2, 3, 4, 5], false), [2, 3, 4, 1, 5]);
-assert.deepStrictEqual(nextQueue([1, 2], true), [2]);
+assert.deepStrictEqual(nextQueue([{ n: 1 }, { n: 2 }], 'known').map(card => card.n), [2]);
+{
+  // Niet geweten: max 2 keer terug in de ronde, nooit direct achter zichzelf, daarna klaar
+  const card = { n: 1 }, others = [{ n: 2 }, { n: 3 }, { n: 4 }];
+  let queue = [card, ...others], shown = 0;
+  while (queue.length) { const was = queue[0]; if (was === card) shown++; queue = nextQueue(queue, 'unknown'); if (was === card && queue[0] === card && queue.length > 1) assert.fail('direct achter zichzelf'); }
+  assert.strictEqual(shown, 3);
+}
 
 const dutch = 'de hond\nlopen\nde aap';
 const english = 'de hond = dog\nlopen = to walk';
@@ -69,12 +75,13 @@ for (const language of ['en', 'es']) {
 // De bediening, met een nagebootste pagina
 const vm = require('node:vm');
 const ids = {};
-const node = () => ({ children: [], style: {}, setAttribute() {}, append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; }, focus() {},
+const node = () => ({ children: [], style: {}, setAttribute() {}, removeAttribute() {}, append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; }, focus() {},
   get firstChild() { return this.children[0]; }, querySelector() { return node(); }, classList: { add() {}, toggle() {} }, set id(value) { ids[value] = this; } });
 const stored = { 'flashcards-settings': '{"from":"es","levels":["a1"]}' };
 const page = {
   localStorage: { getItem: key => stored[key], setItem: (key, value) => { stored[key] = value; } },
-  document: { addEventListener() {}, documentElement: {}, getElementById: id => ids[id] ??= node(), createElement: node }, window: { scrollTo() {} },
+  document: { addEventListener() {}, documentElement: { style: { setProperty() {} } }, getElementById: id => ids[id] ??= node(), createElement: node }, window: { scrollTo() {} },
+  getComputedStyle: () => ({ fontSize: '36px' }),
   fetch: async file => ({ ok: true, text: async () => fs.readFileSync(file, 'utf8') }),
 };
 vm.createContext(page);
@@ -92,7 +99,7 @@ vm.runInContext(`(async () => {
   byId('modes-flip').checked = true; byId('modes-flip').onchange(); wanted.offTopics = [];
   await start();
   if (byId('practice-screen').hidden || !queue.length) throw new Error('oefenen start niet');
-  while (!byId('practice-screen').hidden) { byId('flip-button').onclick(); byId('right-button').onclick(); }   // een hele ronde
+  while (!byId('practice-screen').hidden) { byId('flashcard').onclick(); byId('right-button').onclick(); }   // een hele ronde
   if (byId('summary-screen').hidden) throw new Error('na een ronde hoort het winscherm');
   if (Object.keys(JSON.parse(localStorage.getItem('flashcards-progress'))).length !== 10) throw new Error('voortgang wordt niet bewaard');
   byId('next-round-button').onclick();
@@ -100,7 +107,31 @@ vm.runInContext(`(async () => {
   byId('reset-button').onclick();
   byId('reset-button').onclick();
   if (Object.keys(progress).length) throw new Error('wissen werkt niet');
-  wanted.mode = 'both'; renderSetup(); await start();
+  resetProgress(); wanted.mode = 'flip'; renderSetup(); await start();
+  let clicks = 0;
+  while (!byId('practice-screen').hidden) { byId('flashcard').onclick(); byId('wrong-button').onclick(); clicks++; }
+  if (clicks !== 30) throw new Error('elke kaart max 3 keer in een ronde, nu ' + clicks);
+  if (Object.values(progress).some(entry => entry.box !== 'unknown') || Object.keys(progress).length !== 10) throw new Error('niet geweten hoort in het bakje');
+  wanted.blockSize = 50; resetProgress(); await start();
+  if (byId('blocks-screen').hidden || blocks.length < 2) throw new Error('bij een blokgrootte hoort een blokkenscherm');
+  byId('block-list').children[1].onclick();
+  if (byId('practice-screen').hidden || !queue.every(card => blockCards.includes(card))) throw new Error('een ronde hoort bij het gekozen blok');
+  byId('history-tab').onclick();
+  if (byId('history-screen').hidden !== false || byId('history-list').children.length !== 1) throw new Error('Voortgang toont de gespeelde blokken per taal');
+  const menu = () => byId('history-list').children[0].children[0].children[1];   // drie puntjes van de bundel
+  menu().children[0].onclick(); menu().children[1].children[0].onclick();   // menu open, vastzetten
+  if (!JSON.parse(localStorage.getItem('flashcards-pinned')).length) throw new Error('vastzetten wordt niet bewaard');
+  await byId('history-list').children[0].children[2].children[0].onclick();   // eerste blok in de lijst: meteen verder
+  if (byId('practice-screen').hidden || blockIndex !== 1) throw new Error('een blok in Voortgang start meteen een ronde');
+  byId('history-tab').onclick();
+  menu().children[0].onclick();   // menu open
+  const remove = () => menu().children[1].children[1];
+  remove().onclick();
+  if (!Object.keys(history).length) throw new Error('eerste tik verwijdert nog niet');
+  remove().onclick();
+  if (Object.keys(history).length || byId('history-list').children.length) throw new Error('bundel verwijderen');
+  wanted.blockSize = 0;
+  wanted.mode = 'both'; renderSetup(); resetProgress(); await start();
   byId('next-button').onclick();
   if (Object.keys(progress).length) throw new Error('alleen kijken telt niet als geleerd');
   wanted.mode = 'quiz'; wanted.reveal = true; renderSetup(); await start();
@@ -114,15 +145,22 @@ vm.runInContext(`(async () => {
   assert.ok(choicesFor(decks, languageNames, { ...w, levels: ['a1'], offTopics: [] }).modes.some(([id]) => id === 'quiz'));
 }
 {
-  // Voortgang en rondes
-  const cards = [{ question: 'a', answer: 'x' }, { question: 'b', answer: 'y' }, { question: 'c', answer: 'z' }];
-  const progress = {};
-  const id = card => cardId(card, { from: 'en', to: 'nl' });
-  record(progress, id(cards[0]), true);
-  assert.ok(isKnown(progress, id(cards[0])));
-  assert.deepStrictEqual(nextRound(cards, progress, { from: 'en', to: 'nl' }, 10).map(card => card.question).sort(), ['b', 'c']);
-  assert.strictEqual(nextRound(cards, progress, { from: 'en', to: 'nl' }, 1).length, 1);
-  assert.notStrictEqual(cardId(cards[0], { from: 'en', to: 'nl', articles: true }), cardId(cards[0], { from: 'en', to: 'nl', articles: false }));
-  record(progress, id(cards[0]), false);
-  assert.ok(!isKnown(progress, id(cards[0])));
+  // Bakjes en rondes
+  const cards = Array.from({ length: 12 }, (_, i) => ({ question: `q${i}`, answer: 'x' }));
+  const wanted = { from: 'en', to: 'nl' }, id = card => cardId(card, wanted), progress = {};
+  record(progress, id(cards[0]), 'known');
+  record(progress, id(cards[1]), 'unknown');
+  record(progress, id(cards[2]), 'almost');
+  const round = nextRound(cards, progress, wanted, 10);
+  assert.strictEqual(round.length, 10);
+  assert.ok(round.includes(cards[1]) && round.includes(cards[2]), 'bijna en niet doen mee');
+  assert.ok(!round.includes(cards[0]), 'wist ik alleen als aanvulling');
+  assert.strictEqual(nextRound(cards.slice(0, 3), progress, wanted, 10).length, 3);   // te weinig kaarten: alles wat er is
+  assert.strictEqual(nextRound(cards.slice(0, 1), progress, wanted, 10)[0], cards[0]);   // alles geleerd: herhalen
+  assert.deepStrictEqual(chunk([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
+  assert.deepStrictEqual(chunk([1, 2], 0), [[1, 2]]);
+  assert.deepStrictEqual(boxCounts(cards, progress, wanted), { known: 1, almost: 1, unknown: 1, fresh: 9 });
+  assert.ok(isKnown(progress, id(cards[0])) && !isKnown(progress, id(cards[1])));
+  assert.notStrictEqual(cardId(cards[0], { ...wanted, articles: true }), cardId(cards[0], { ...wanted, articles: false }));
+  assert.deepStrictEqual(loadProgress({ a: 1, b: { box: 'almost', seen: 5 }, c: 'x', d: { box: 'nope' } }), { a: { box: 'known', seen: 0 }, b: { box: 'almost', seen: 5 } });
 }

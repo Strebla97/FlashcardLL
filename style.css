@@ -1,4 +1,4 @@
-:root { color-scheme: light dark; --page: #f4f4f6; --surface: #fff; --text: #1b1b1f; --muted: #6b6b75; --accent: #4353d9; --good: #1d7a46; --bad: #b3362b; }
+:root { color-scheme: light dark; --page: #f4f4f6; --surface: #fff; --text: #1b1b1f; --muted: #6b6b75; --accent: #4353d9; --on-accent: var(--page); --good: #1d7a46; --bad: #b3362b; }
 @media (prefers-color-scheme: dark) { :root { --page: #121214; --surface: #1e1e22; --text: #f0f0f3; --muted: #9c9ca8; --accent: #8c99ff; --good: #5fd394; --bad: #ff8a7d; } }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
@@ -11,7 +11,8 @@ body { font: 17px/1.4 system-ui, sans-serif; background: var(--page); color: var
 button { font: inherit; border: 0; border-radius: 16px; min-height: 56px; padding: 14px 18px; background: var(--surface); color: var(--text); cursor: pointer; }
 button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 button:disabled { opacity: .45; cursor: default; }
-.flashcard { flex: 1; min-height: 280px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; text-align: center; padding: 24px; border-radius: 24px; background: var(--surface); overflow-wrap: anywhere; }
+.flashcard { flex: 1; min-height: 280px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; text-align: center; padding: 24px; border-radius: 24px; background: var(--surface); }
+.card-question, .card-answer, .card-explanation { max-width: 100%; white-space: nowrap; }
 .card-question { font-size: 36px; font-weight: 700; }
 .card-answer { font-size: 28px; color: var(--accent); }
 .card-blank.answer-correct, .card-explanation { color: var(--good); }
@@ -19,7 +20,7 @@ button:disabled { opacity: .45; cursor: default; }
 .card-explanation { font-size: 28px; }
 .answer-bar { display: flex; gap: 12px; }
 .answer-bar button { flex: 1; font-weight: 600; }
-.confirm-button { background: var(--accent); color: var(--page); }
+.confirm-button { background: var(--accent); color: var(--on-accent); }
 .option-group { border: 0; padding: 0; min-width: 0; }
 .option-group-title { font-weight: 700; margin-bottom: 8px; }
 .option-group-hint { margin-left: 8px; font-size: 14px; font-weight: 400; color: var(--muted); }
@@ -28,7 +29,7 @@ button:disabled { opacity: .45; cursor: default; }
 .option-group.quizzes .option-list { grid-template-columns: repeat(2, 1fr); }
 .option-group.levels .option-list { grid-template-rows: repeat(2, auto); grid-auto-flow: column; }
 .option { position: relative; gap: 6px; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 48px; padding: 8px 10px; border-radius: 16px; background: var(--page); cursor: pointer; }
-.option:has(:checked) { background: var(--accent); color: var(--page); font-weight: 600; }
+.option:has(:checked) { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .option:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 /* onzichtbaar, maar wel te bedienen met toetsenbord en schermlezer */
 .option-input { position: absolute; opacity: 0; pointer-events: none; }
@@ -41,7 +42,7 @@ button:disabled { opacity: .45; cursor: default; }
 /* Instellen: drie genummerde stappen, en een ○/● of ☐/☑ om te zien of je één of meer kunt kiezen */
 .setup-section { display: flex; flex-direction: column; gap: 16px; padding: 16px; border-radius: 24px; background: var(--surface); }
 .setup-section-title { display: flex; align-items: center; gap: 10px; font-size: 20px; }
-.setup-section-title::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--page); font-size: 15px; }
+.setup-section-title::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 15px; }
 .option:has([type=radio])::before { content: '○'; }
 .option:has([type=radio]:checked)::before { content: '●'; }
 .option:has([type=checkbox])::before { content: '☐'; }
@@ -71,3 +72,51 @@ button:disabled { opacity: .45; cursor: default; }
 .app-language-button { min-height: 44px; min-width: 44px; padding: 6px 12px; font-size: 24px; line-height: 1; }
 .app-language-menu { position: absolute; top: 100%; right: 0; z-index: 1; display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 16px; background: var(--surface); box-shadow: 0 4px 16px rgb(0 0 0 / .25); }
 .app-language-choice { min-height: 44px; text-align: left; white-space: nowrap; background: var(--page); }
+
+/* Kaart omdraaien en themakleur */
+.flashcard[tabindex] { cursor: pointer; }
+.flashcard:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.card-hint { font-size: 15px; color: var(--muted); }
+.app-header { gap: 8px; }
+.theme-color-input { width: 44px; height: 44px; padding: 4px; border: 0; border-radius: 16px; background: var(--surface); cursor: pointer; }
+
+/* Drie bakjes: wist ik niet, wist ik bijna, wist ik */
+.rating-bar button { padding: 14px 8px; font-size: 16px; min-width: 0; }
+.wrong-button { box-shadow: inset 0 -4px var(--bad); }
+.almost-button { box-shadow: inset 0 -4px #e0a526; }
+.summary-boxes { color: var(--muted); }
+.summary-bar { flex-wrap: wrap; }
+.summary-bar button { flex: 1 1 40%; }
+
+/* Blokken: grote rondes met hun scores */
+.option-group.roundsize .option-list, .option-group.blocksize .option-list { grid-template-columns: repeat(3, 1fr); }
+.block-list { display: flex; flex-direction: column; gap: 12px; }
+.block-item { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 16px; text-align: left; }
+.block-item.suggested { outline: 3px solid var(--accent); }
+.block-name { display: flex; justify-content: space-between; font-weight: 700; }
+.block-suggested { color: var(--accent); }
+.block-range, .block-scores, .block-examples, .history-group-info, .blocks-info { font-size: 14px; color: var(--muted); }
+.block-bar { display: flex; height: 10px; border-radius: 5px; background: var(--page); overflow: hidden; }
+.block-bar-part.known { background: var(--good); }
+.block-bar-part.almost { background: #e0a526; }
+.block-bar-part.unknown { background: var(--bad); }
+
+/* Tabs en Voortgang */
+.tab-bar { display: flex; gap: 8px; margin-right: auto; }
+.tab { min-height: 44px; padding: 8px 16px; background: transparent; color: var(--muted); font-weight: 600; }
+.tab.active { background: var(--surface); color: var(--text); box-shadow: inset 0 -3px var(--accent); }
+.history-list { display: flex; flex-direction: column; gap: 24px; }
+.history-group { display: flex; flex-direction: column; gap: 12px; }
+.history-group-title { font-size: 18px; }
+.history-group-info { margin-top: -8px; }
+.history-empty { color: var(--muted); }
+.history-group-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.block-row { position: relative; }
+.block-row .block-item { width: 100%; }
+.block-row .more { position: absolute; top: 4px; right: 4px; }   /* in de titelrij van het blok, het blok blijft even breed */
+.block-row .block-name { padding-right: 44px; }
+.more { position: relative; align-self: center; }
+.more-button { min-height: 44px; min-width: 44px; padding: 6px 10px; background: transparent; font-size: 22px; line-height: 1; }
+.more-menu { position: absolute; top: 100%; right: 0; z-index: 1; display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 16px; background: var(--surface); box-shadow: 0 4px 16px rgb(0 0 0 / .25); }
+.more-choice { min-height: 44px; text-align: left; white-space: nowrap; background: var(--page); }
+.more-choice.armed { background: var(--bad); color: var(--page); }
