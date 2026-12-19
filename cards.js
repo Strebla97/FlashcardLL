@@ -40,7 +40,7 @@ const choicesFor = (decks, names, wanted, t = text => text) => {
   const modes = wanted.from === wanted.to
     ? [['word', 'Alleen het woord']]
     : [['flip', 'Klik voor de vertaling'], ['both', 'Vertaling staat erbij'], ['word', t('Alleen het woord in het {language}').replace('{language}', t(names[wanted.to]))]];
-  if (wanted.to === 'nl' && hasNouns) modes.push(['quiz', 'Lidwoord kiezen']);
+  if ((wanted.to === 'nl' || wanted.from === 'nl') && hasNouns) modes.push(['quiz', 'Lidwoord kiezen']);
   const mode = modes.some(([id]) => id === wanted.mode) ? wanted.mode : modes[0][0];
 
   return {
@@ -54,11 +54,12 @@ const choicesFor = (decks, names, wanted, t = text => text) => {
 const makeCards = (entries, { from, to, mode, articles, quizzes: chosen }) => {
   if (mode === 'quiz') {
     const active = quizzes.filter(quiz => chosen.includes(quiz.id));
-    return entries.flatMap(({ article, word }) => {
+    return entries.flatMap(({ article, word, to: translation }) => {
       const fits = active.filter(quiz => quiz.article === article);
       if (!fits.length) return [];
       const quiz = fits[Math.floor(Math.random() * fits.length)];
-      return [{ question: `___ ${word}`, word, choices: quiz.choices, answer: quiz.id }];
+      // Oefenen van Nederlands naar een andere taal: na het lidwoord volgt de vertaling.
+      return [{ question: `___ ${word}`, word, choices: quiz.choices, answer: quiz.id, ...(from === 'nl' && to !== 'nl' && { translation }) }];
     });
   }
   const show = (language, text) => {
@@ -95,4 +96,12 @@ const nextQueue = (queue, correct) => {
   return rest;
 };
 
-if (typeof module !== 'undefined') module.exports = { parseLines, joinWords, quizzes, choicesFor, makeCards, shuffle, nextQueue };
+// Voortgang: per kaart het aantal keer achter elkaar goed (bij de eerste poging in een ronde).
+// Een kaart telt als geleerd na `knownAfter` keer goed; hij komt dan niet meer in nieuwe rondes.
+const knownAfter = 1;
+const cardId = (card, { from, to }) => card.choices ? `quiz|${card.word}` : `${from}>${to}|${card.question}`;
+const isKnown = (progress, id) => (progress[id] ?? 0) >= knownAfter;
+const record = (progress, id, correct) => { if (correct) progress[id] = (progress[id] ?? 0) + 1; else delete progress[id]; };
+const nextRound = (cards, progress, wanted, size) => shuffle(cards.filter(card => !isKnown(progress, cardId(card, wanted)))).slice(0, size);
+
+if (typeof module !== 'undefined') module.exports = { parseLines, joinWords, quizzes, choicesFor, makeCards, shuffle, nextQueue, cardId, isKnown, record, nextRound };

@@ -2,6 +2,8 @@
 // words/nl is de basis; elke andere taal koppelt daaraan met 'Nederlands woord = vertaling'.
 const languageNames = { nl: 'Nederlands', en: 'Engels', es: 'Spaans' };
 
+const languageFlags = { nl: '🇳🇱', en: '🇬🇧', es: '🇪🇸' };
+
 const decks = [
   ['zelfstandige-naamwoorden', 'Zelfstandige naamwoorden', ['a1', 'a2', 'b1', 'b2', 'c1', 'c2']],
   ['werkwoorden', 'Werkwoorden', ['a1', 'a2', 'b1', 'b2', 'c1']],

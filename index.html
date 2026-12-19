@@ -6,13 +6,22 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Flashcards">
 <title>Flashcards</title>
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <main class="flashcards-page">
+  <header class="app-header" id="app-header">
+    <button class="app-language-button" id="app-language-button" aria-haspopup="true" aria-expanded="false"></button>
+    <div class="app-language-menu" id="app-language-menu" hidden></div>
+  </header>
+
   <section class="screen setup-screen" id="setup-screen">
     <h1 class="page-title setup-title" id="setup-title">Wat wil je leren?</h1>
     <div class="setup-options" id="setup-options"></div>
+    <div class="progress-summary" id="progress-summary" hidden>
+      <p class="progress-summary-text" id="progress-summary-text"></p>
+      <button class="reset-button" id="reset-button">Voortgang wissen</button>
+    </div>
     <div class="start-bar">
       <p class="start-message" id="start-message" role="status"></p>
       <button class="start-button confirm-button" id="start-button">Starten</button>
@@ -24,6 +33,7 @@
       <button class="back-button" id="practice-back-button">Terug</button>
       <span class="remaining-count" id="remaining-count"></span>
     </div>
+    <div class="round-progress" aria-hidden="true"><div class="round-progress-fill" id="round-progress-fill"></div></div>
     <div class="flashcard" aria-live="polite">
       <p class="card-question" id="card-question"></p>
       <p class="card-answer" id="card-answer"></p>
@@ -37,10 +47,25 @@
     <div class="answer-bar article-bar" id="article-bar"></div>
     <div class="answer-bar next-bar" id="next-bar"><button class="next-button confirm-button" id="next-button">Volgende</button></div>
   </section>
+
+  <section class="screen summary-screen" id="summary-screen" hidden>
+    <div class="summary-card">
+      <p class="summary-title" id="summary-title"></p>
+      <p class="summary-score" id="summary-score"></p>
+      <p class="summary-learned" id="summary-learned"></p>
+      <div class="round-progress total-progress" aria-hidden="true"><div class="round-progress-fill" id="total-progress-fill"></div></div>
+      <p class="summary-total" id="summary-total"></p>
+    </div>
+    <div class="answer-bar summary-bar">
+      <button class="stop-button" id="stop-button">Stoppen</button>
+      <button class="next-round-button confirm-button" id="next-round-button">Volgende ronde</button>
+      <button class="restart-button confirm-button" id="restart-button">Opnieuw beginnen</button>
+    </div>
+  </section>
 </main>
-<script src="decks.js?v=12"></script>
-<script src="texts.js?v=12"></script>
-<script src="cards.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="decks.js?v=18"></script>
+<script src="texts.js?v=18"></script>
+<script src="cards.js?v=18"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>

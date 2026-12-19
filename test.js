@@ -1,7 +1,7 @@
 const assert = require('node:assert');
 const fs = require('node:fs');
 const { languageNames, decks, deckFile } = require('./decks.js');
-const { parseLines, joinWords, choicesFor, makeCards, nextQueue } = require('./cards.js');
+const { parseLines, joinWords, choicesFor, makeCards, nextQueue, cardId, isKnown, record, nextRound } = require('./cards.js');
 
 assert.deepStrictEqual(parseLines('# x\nhet huis = house\nlopen\n'), [['het huis', 'house'], ['lopen']]);
 assert.deepStrictEqual(nextQueue([1, 2, 3, 4, 5], false), [2, 3, 4, 1, 5]);
@@ -69,8 +69,8 @@ for (const language of ['en', 'es']) {
 // De bediening, met een nagebootste pagina
 const vm = require('node:vm');
 const ids = {};
-const node = () => ({ children: [], append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; }, focus() {},
-  get firstChild() { return this.children[0]; }, querySelector() { return node(); }, classList: { add() {} }, set id(value) { ids[value] = this; } });
+const node = () => ({ children: [], style: {}, setAttribute() {}, append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; }, focus() {},
+  get firstChild() { return this.children[0]; }, querySelector() { return node(); }, classList: { add() {}, toggle() {} }, set id(value) { ids[value] = this; } });
 const stored = { 'flashcards-settings': '{"from":"es","levels":["a1"]}' };
 const page = {
   localStorage: { getItem: key => stored[key], setItem: (key, value) => { stored[key] = value; } },
@@ -81,12 +81,41 @@ vm.createContext(page);
 vm.runInContext(['decks.js', 'texts.js', 'cards.js', 'app.js'].map(file => fs.readFileSync(file, 'utf8')).join('\n').replace(/^if \(typeof module.*$/gm, ''), page);
 vm.runInContext(`(async () => {
   if (wanted.from !== 'es') throw new Error('de laatste keuzes moeten terugkomen');
+  wanted.from = 'en'; renderSetup(); if (translateText(wanted.ui, 'Starten') !== 'Starten') throw new Error('de taal van de app volgt Vanuit niet');
   const box = byId('levels-a1');
   box.checked = false;
   box.onchange();
   if (wanted.levels.join() !== 'a1') throw new Error('het laatste niveau moet aan blijven');
+  wanted.mode = 'flip'; renderSetup();
+  byId('modes-quiz').checked = true; byId('modes-quiz').onchange();
+  if (wanted.offTopics.join() !== 'Werkwoorden,Bijvoeglijke naamwoorden') throw new Error('lidwoorden: andere onderwerpen horen uit');
+  byId('modes-flip').checked = true; byId('modes-flip').onchange(); wanted.offTopics = [];
   await start();
   if (byId('practice-screen').hidden || !queue.length) throw new Error('oefenen start niet');
-  byId('flip-button').onclick();
-  byId('right-button').onclick();
+  while (!byId('practice-screen').hidden) { byId('flip-button').onclick(); byId('right-button').onclick(); }   // een hele ronde
+  if (byId('summary-screen').hidden) throw new Error('na een ronde hoort het winscherm');
+  if (Object.keys(JSON.parse(localStorage.getItem('flashcards-progress'))).length !== 10) throw new Error('voortgang wordt niet bewaard');
+  byId('next-round-button').onclick();
+  if (byId('practice-screen').hidden) throw new Error('volgende ronde start niet');
+  byId('reset-button').onclick();
+  byId('reset-button').onclick();
+  if (Object.keys(progress).length) throw new Error('wissen werkt niet');
 })()`, page).then(() => console.log('ok'), error => { console.error(error); process.exit(1); });
+{
+  const w = { from: 'nl', to: 'en', mode: 'quiz', articles: true, quizzes: ['het'] };
+  const [card] = makeCards(joinWords('het huis\n', w, '', 'het huis = house\n'), w);
+  assert.strictEqual(card.translation, 'house');
+  assert.ok(choicesFor(decks, languageNames, { ...w, levels: ['a1'], offTopics: [] }).modes.some(([id]) => id === 'quiz'));
+}
+{
+  // Voortgang en rondes
+  const cards = [{ question: 'a', answer: 'x' }, { question: 'b', answer: 'y' }, { question: 'c', answer: 'z' }];
+  const progress = {};
+  const id = card => cardId(card, { from: 'en', to: 'nl' });
+  record(progress, id(cards[0]), true);
+  assert.ok(isKnown(progress, id(cards[0])));
+  assert.deepStrictEqual(nextRound(cards, progress, { from: 'en', to: 'nl' }, 10).map(card => card.question).sort(), ['b', 'c']);
+  assert.strictEqual(nextRound(cards, progress, { from: 'en', to: 'nl' }, 1).length, 1);
+  record(progress, id(cards[0]), false);
+  assert.ok(!isKnown(progress, id(cards[0])));
+}
