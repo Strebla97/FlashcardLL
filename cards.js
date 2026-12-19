@@ -99,7 +99,8 @@ const nextQueue = (queue, correct) => {
 // Voortgang: per kaart het aantal keer achter elkaar goed (bij de eerste poging in een ronde).
 // Een kaart telt als geleerd na `knownAfter` keer goed; hij komt dan niet meer in nieuwe rondes.
 const knownAfter = 1;
-const cardId = (card, { from, to }) => card.choices ? `quiz|${card.word}` : `${from}>${to}|${card.question}`;
+// Met en zonder lidwoord is een andere vraag, dus ook een andere kaart.
+const cardId = (card, { from, to, articles }) => card.choices ? `quiz|${card.word}` : `${from}>${to}${articles ? '' : '|zonder lidwoord'}|${card.question}`;
 const isKnown = (progress, id) => (progress[id] ?? 0) >= knownAfter;
 const record = (progress, id, correct) => { if (correct) progress[id] = (progress[id] ?? 0) + 1; else delete progress[id]; };
 const nextRound = (cards, progress, wanted, size) => shuffle(cards.filter(card => !isKnown(progress, cardId(card, wanted)))).slice(0, size);

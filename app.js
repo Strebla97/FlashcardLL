@@ -100,21 +100,21 @@ function renderSetup() {
   swap.setAttribute('aria-label', t('Talen omwisselen'));
   swap.onclick = () => { [wanted.from, wanted.to] = [wanted.to, wanted.from]; renderSetup(); };
   const languages = setupSection('languages', 'Talen', element('div', 'language-pair', fromGroup, swap, toGroup));
-  const groups = [];
-  groups.push(optionGroup('levels', 'Niveau', 'checkbox',
+  const wordGroups = [];
+  wordGroups.push(optionGroup('levels', 'Niveau', 'checkbox',
     choices.levels.map(level => [level, level.toUpperCase()]),
     level => wanted.levels.includes(level), (level, on) => {
       const next = toggle(wanted.levels, level, on);
       if (next.length) wanted.levels = next;   // het laatste niveau blijft aan
     }));
-  groups.push(optionGroup('topics', 'Onderwerpen', 'checkbox',
+  wordGroups.push(optionGroup('topics', 'Onderwerpen', 'checkbox',
     choices.topics.map(topic => [topic, topic]),
     topic => !wanted.offTopics.includes(topic), (topic, on) => wanted.offTopics = toggle(wanted.offTopics, topic, !on)));
-  const words = setupSection('words', 'Woorden', ...groups.splice(0));
-  groups.push(optionGroup('modes', 'Hoe wil je oefenen?', 'radio', choices.modes, id => id === choices.mode, id => {
+  const words = setupSection('words', 'Woorden', ...wordGroups);
+  const groups = [optionGroup('modes', 'Hoe wil je oefenen?', 'radio', choices.modes, id => id === choices.mode, id => {
     wanted.mode = id;
     if (id === 'quiz') wanted.offTopics = unique(decks.map(deck => deck.topic)).filter(topic => topic !== nounTopic);   // lidwoorden bestaan alleen bij zelfstandige naamwoorden
-  }));
+  })];
   const extras = [];
   if (choices.mode === 'quiz') extras.push(optionGroup('quizzes', 'Welke lidwoorden?', 'checkbox',
     quizzes.map(quiz => [quiz.id, quiz.id]),
@@ -225,7 +225,7 @@ function advance(wasCorrect) {
   if (!answered.has(id)) {   // alleen de eerste poging in een ronde telt
     answered.add(id);
     if (wasCorrect) firstTry++;
-    if (!(card.choices && wanted.reveal && !card.translation)) {   // een ingevuld lidwoord zonder vraag telt niet
+    if (!card.shown) {   // een kaart waarbij het antwoord er al bij staat en je alleen op Volgende drukt, telt niet
       const wasKnown = isKnown(progress, id);
       record(progress, id, wasCorrect);
       if (!wasKnown && isKnown(progress, id)) learned++;
@@ -253,9 +253,11 @@ function chooseArticle(choice) {
 
 // Met een vertaling: die verschijnt pas na 'Draai om', daarna de beoordeling; anders gewoon volgende.
 function afterArticle(card) {
-  show(card.translation ? 'flip-bar' : 'next-bar');
+  show(card.translation ? 'flip-bar' : wanted.reveal ? 'rating-bar' : 'next-bar');   // ingevuld lidwoord: zeg zelf of je het wist
 }
 
+document.addEventListener('keydown', event => { if (event.key === 'Escape') setAppLanguageMenu(false); });
+document.addEventListener('click', event => { if (!event.target.closest?.('.app-header')) setAppLanguageMenu(false); });
 byId('app-language-button').onclick = () => setAppLanguageMenu(byId('app-language-menu').hidden);
 byId('start-button').onclick = start;
 byId('practice-back-button').onclick = showSetup;

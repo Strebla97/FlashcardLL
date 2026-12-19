@@ -74,7 +74,7 @@ const node = () => ({ children: [], style: {}, setAttribute() {}, append(...c) {
 const stored = { 'flashcards-settings': '{"from":"es","levels":["a1"]}' };
 const page = {
   localStorage: { getItem: key => stored[key], setItem: (key, value) => { stored[key] = value; } },
-  document: { documentElement: {}, getElementById: id => ids[id] ??= node(), createElement: node }, window: { scrollTo() {} },
+  document: { addEventListener() {}, documentElement: {}, getElementById: id => ids[id] ??= node(), createElement: node }, window: { scrollTo() {} },
   fetch: async file => ({ ok: true, text: async () => fs.readFileSync(file, 'utf8') }),
 };
 vm.createContext(page);
@@ -100,6 +100,12 @@ vm.runInContext(`(async () => {
   byId('reset-button').onclick();
   byId('reset-button').onclick();
   if (Object.keys(progress).length) throw new Error('wissen werkt niet');
+  wanted.mode = 'both'; renderSetup(); await start();
+  byId('next-button').onclick();
+  if (Object.keys(progress).length) throw new Error('alleen kijken telt niet als geleerd');
+  wanted.mode = 'quiz'; wanted.reveal = true; renderSetup(); await start();
+  byId('right-button').onclick();
+  if (Object.keys(progress).length !== 1) throw new Error('ingevuld lidwoord: eigen beoordeling telt wel');
 })()`, page).then(() => console.log('ok'), error => { console.error(error); process.exit(1); });
 {
   const w = { from: 'nl', to: 'en', mode: 'quiz', articles: true, quizzes: ['het'] };
@@ -116,6 +122,7 @@ vm.runInContext(`(async () => {
   assert.ok(isKnown(progress, id(cards[0])));
   assert.deepStrictEqual(nextRound(cards, progress, { from: 'en', to: 'nl' }, 10).map(card => card.question).sort(), ['b', 'c']);
   assert.strictEqual(nextRound(cards, progress, { from: 'en', to: 'nl' }, 1).length, 1);
+  assert.notStrictEqual(cardId(cards[0], { from: 'en', to: 'nl', articles: true }), cardId(cards[0], { from: 'en', to: 'nl', articles: false }));
   record(progress, id(cards[0]), false);
   assert.ok(!isKnown(progress, id(cards[0])));
 }
