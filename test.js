@@ -1,7 +1,7 @@
 const assert = require('node:assert');
 const fs = require('node:fs');
 const { languageNames, decks, deckFile } = require('./decks.js');
-const { parseLines, joinWords, choicesFor, makeCards, nextQueue, cardId, isKnown, record, loadProgress, nextRound, chunk, assignBlocks, boxCounts } = require('./cards.js');
+const { parseLines, joinWords, choicesFor, makeCards, nextQueue, cardId, isKnown, record, loadProgress, nextRound, chunk, assignBlocks, boxCounts, partLabels, parseNotes, locate } = require('./cards.js');
 
 assert.deepStrictEqual(parseLines('# x\nhet huis = house\nlopen\n'), [['het huis', 'house'], ['lopen']]);
 assert.deepStrictEqual(nextQueue([{ n: 1 }, { n: 2 }], 'known').map(card => card.n), [2]);
@@ -19,13 +19,23 @@ const spanish = 'de hond = el perro\nde aap = el mono';
 assert.deepStrictEqual(joinWords(dutch, { from: 'en', to: 'es' }, english, spanish), [{ article: 'de', word: 'hond', from: 'dog', to: 'el perro' }]);
 assert.strictEqual(joinWords(dutch, { from: 'nl', to: 'nl' }).length, 3);
 
-const wanted = { from: 'en', to: 'nl', levels: ['c2'], offTopics: [], mode: null, articles: true, quizzes: ['die'] };
+const wanted = { from: 'en', to: 'nl', levels: ['c2'], offTopics: ['Redekundig ontleden', 'Taalkundig ontleden'], mode: null, articles: true, quizzes: ['die'] };
 const choose = changes => choicesFor(decks, languageNames, { ...wanted, ...changes });
-assert.deepStrictEqual(choose().topics, ['Zelfstandige naamwoorden']); // C2 heeft geen werkwoorden
+assert.deepStrictEqual(choose().topics, ['Zelfstandige naamwoorden', 'Redekundig ontleden', 'Taalkundig ontleden']); // C2 heeft geen werkwoorden
 assert.deepStrictEqual(choose().modes.map(([id]) => id), ['flip', 'both', 'word', 'quiz']);
 assert.deepStrictEqual(choose({ from: 'nl' }).modes.map(([id]) => id), ['word', 'quiz']);
 assert.strictEqual(choose({ to: 'es', mode: 'quiz' }).mode, 'flip');
 assert.strictEqual(choose({ levels: [] }).ready, false);
+// Woorden en zinnen zijn niet te combineren; zinnen ontleed je alleen vanuit het Nederlands
+assert.strictEqual(choose({ offTopics: [] }).mixed, true);
+assert.strictEqual(choose({ offTopics: [] }).ready, false);
+const sentenceChoice = changes => choose({ offTopics: ['Zelfstandige naamwoorden'], from: 'nl', to: 'en', ...changes });
+assert.deepStrictEqual(sentenceChoice().modes.map(([id]) => id), ['parse', 'flip', 'both', 'word']);
+assert.strictEqual(sentenceChoice().mode, 'parse');
+assert.strictEqual(sentenceChoice().canTranslateParse, true);
+assert.strictEqual(sentenceChoice({ to: 'nl' }).canTranslateParse, false);
+assert.ok(!sentenceChoice({ from: 'en', to: 'nl' }).modes.some(([id]) => id === 'parse' || id === 'quiz'));
+assert.strictEqual(sentenceChoice().canHideArticles, false);
 assert.strictEqual(choose({ mode: 'quiz', quizzes: [] }).ready, false);
 
 const entries = joinWords(dutch, wanted, english);
@@ -48,7 +58,13 @@ const seen = new Set();
 for (const deck of decks) {
   const keys = new Set();
   for (const [key, ...rest] of parseLines(fs.readFileSync(deckFile('nl', deck), 'utf8'))) {
-    assert.ok(key && !rest.length, `${deck.level} ${key}`);
+    if (deck.kind === 'sentences') {   // 'zin = ow: De hond | pv: eet'; elk onderdeel komt in de zin voor en hoort bij dit onderwerp
+      assert.strictEqual(rest.length, 1, `${deck.level} ${key}`);
+      const labels = partLabels[deck.name.split('-')[0]].map(([id]) => id);
+      const notes = parseNotes(rest[0]);
+      assert.ok(notes.length >= 3, `te weinig onderdelen: ${key}`);
+      for (const [code, spec] of notes) assert.ok(labels.includes(code) && locate(key, spec), `${deck.level} ${key}: ${code}: ${spec}`);
+    } else assert.ok(key && !rest.length, `${deck.level} ${key}`);
     if (deck.name === 'zelfstandige-naamwoorden') assert.match(key, /^(de|het) /);
     const unique = `${deck.name} ${key.toLowerCase()}`;
     assert.ok(!seen.has(unique), `dubbel: ${unique}`);
@@ -74,18 +90,24 @@ for (const language of ['en', 'es']) {
 
 // De bediening, met een nagebootste pagina
 const vm = require('node:vm');
-const ids = {};
-const node = () => ({ children: [], style: {}, setAttribute() {}, removeAttribute() {}, append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; }, focus() {},
-  get firstChild() { return this.children[0]; }, querySelector() { return node(); }, classList: { add() {}, toggle() {} }, set id(value) { ids[value] = this; } });
-const stored = { 'flashcards-settings': '{"from":"es","levels":["a1"]}' };
-const page = {
-  localStorage: { getItem: key => stored[key], setItem: (key, value) => { stored[key] = value; } },
-  document: { addEventListener() {}, documentElement: { style: { setProperty() {} } }, getElementById: id => ids[id] ??= node(), createElement: node }, window: { scrollTo() {} },
-  getComputedStyle: () => ({ fontSize: '36px' }),
-  fetch: async file => ({ ok: true, text: async () => fs.readFileSync(file, 'utf8') }),
+// Een nagebootste pagina met de gegeven opslag; geeft de pagina terug.
+const bootPage = initial => {
+  const ids = {};
+  const node = () => ({ children: [], style: {}, setAttribute() {}, removeAttribute() {}, append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; }, focus() {},
+    get firstChild() { return this.children[0]; }, querySelector() { return node(); }, classList: { add() {}, toggle() {} }, set id(value) { ids[value] = this; } });
+  const stored = { ...initial };
+  const page = {
+    localStorage: { getItem: key => stored[key], setItem: (key, value) => { stored[key] = value; } },
+    document: { addEventListener() {}, documentElement: { style: { setProperty() {} } }, getElementById: id => ids[id] ??= node(), createElement: node }, window: { scrollTo() {} },
+    getComputedStyle: () => ({ fontSize: '36px' }),
+    setTimeout: () => 0, clearTimeout() {},
+    fetch: async file => ({ ok: true, text: async () => fs.readFileSync(file, 'utf8') }),
+  };
+  vm.createContext(page);
+  vm.runInContext(['decks.js', 'texts.js', 'cards.js', 'app.js'].map(file => fs.readFileSync(file, 'utf8')).join('\n').replace(/^if \(typeof module.*$/gm, ''), page);
+  return page;
 };
-vm.createContext(page);
-vm.runInContext(['decks.js', 'texts.js', 'cards.js', 'app.js'].map(file => fs.readFileSync(file, 'utf8')).join('\n').replace(/^if \(typeof module.*$/gm, ''), page);
+const page = bootPage({ 'flashcards-settings': '{"from":"es","levels":["a1"]}' });
 vm.runInContext(`(async () => {
   if (wanted.from !== 'es') throw new Error('de laatste keuzes moeten terugkomen');
   wanted.from = 'en'; renderSetup(); if (translateText(wanted.ui, 'Starten') !== 'Starten') throw new Error('de taal van de app volgt Vanuit niet');
@@ -95,8 +117,9 @@ vm.runInContext(`(async () => {
   if (wanted.levels.join() !== 'a1') throw new Error('het laatste niveau moet aan blijven');
   wanted.mode = 'flip'; renderSetup();
   byId('modes-quiz').checked = true; byId('modes-quiz').onchange();
-  if (wanted.offTopics.join() !== 'Werkwoorden,Bijvoeglijke naamwoorden') throw new Error('lidwoorden: andere onderwerpen horen uit');
-  byId('modes-flip').checked = true; byId('modes-flip').onchange(); wanted.offTopics = [];
+  if (wanted.offTopics.join() !== 'Werkwoorden,Bijvoeglijke naamwoorden,Redekundig ontleden,Taalkundig ontleden') throw new Error('lidwoorden: andere onderwerpen horen uit');
+  byId('modes-flip').checked = true; byId('modes-flip').onchange(); wanted.offTopics = [...sentenceTopics];
+  wanted.blockSize = 0;   // één groot blok, zodat de ronde meteen start
   await start();
   if (byId('practice-screen').hidden || !queue.length) throw new Error('oefenen start niet');
   while (!byId('practice-screen').hidden) { byId('flashcard').onclick(); byId('right-button').onclick(); }   // een hele ronde
@@ -121,6 +144,15 @@ vm.runInContext(`(async () => {
   const menu = () => byId('history-list').children[0].children[0].children[1];   // drie puntjes van de bundel
   menu().children[0].onclick(); menu().children[1].children[1].onclick();   // menu open, vastzetten (na 'Alle blokken')
   if (!JSON.parse(localStorage.getItem('flashcards-pinned')).length) throw new Error('vastzetten wordt niet bewaard');
+  // Een blok in een bundel kun je niet verwijderen, alleen terugzetten
+  const blockRecord = Object.values(history)[0], blockIds = assignments[groupOf(blockRecord)][blockRecord.index];
+  record(progress, blockIds[0], 'known');
+  const row = byId('history-list').children[0].children[2];
+  row.children[1].children[0].onclick();   // menu open
+  if (row.children[1].children[1].children.length !== 1) throw new Error('een blok heeft alleen Opnieuw beginnen in het menu');
+  row.children[1].children[1].children[0].onclick();
+  row.children[1].children[1].children[0].onclick();
+  if (progress[blockIds[0]] || blockRecord.counts.fresh !== blockIds.length || !Object.keys(history).length) throw new Error('blok terugzetten');
   menu().children[0].onclick();
   await menu().children[1].children[0].onclick();   // 'Alle blokken' van de bundel
   if (byId('blocks-screen').hidden !== false) throw new Error('Alle blokken opent het blokkenscherm van de bundel');
@@ -129,12 +161,17 @@ vm.runInContext(`(async () => {
   await byId('history-list').children[0].children[2].children[0].onclick();   // eerste blok in de lijst: meteen verder
   if (byId('practice-screen').hidden || blockIndex !== 1) throw new Error('een blok in Voortgang start meteen een ronde');
   byId('history-tab').onclick();
+  record(progress, blockIds[0], 'known');
   menu().children[0].onclick();   // menu open
   const remove = () => menu().children[1].children[2];
   remove().onclick();
   if (!Object.keys(history).length) throw new Error('eerste tik verwijdert nog niet');
   remove().onclick();
   if (Object.keys(history).length || byId('history-list').children.length) throw new Error('bundel verwijderen');
+  if (progress[blockIds[0]]) throw new Error('een verwijderde bundel telt niet meer mee als geleerd');
+  wanted.blockSize = 0; renderSetup();
+  const loading = start(); byId('practice-tab').onclick(); await loading;   // tijdens het laden naar een andere tab: de ronde start niet
+  if (byId('practice-screen').hidden !== true) throw new Error('start mag je niet wegtrekken van je tab');
   wanted.blockSize = 0;
   wanted.mode = 'both'; renderSetup(); resetProgress(); await start();
   byId('next-button').onclick();
@@ -175,3 +212,76 @@ vm.runInContext(`(async () => {
   assert.notStrictEqual(cardId(cards[0], { ...wanted, articles: true }), cardId(cards[0], { ...wanted, articles: false }));
   assert.deepStrictEqual(loadProgress({ a: 1, b: { box: 'almost', seen: 5 }, c: 'x', d: { box: 'nope' } }), { a: { box: 'known', seen: 0 }, b: { box: 'almost', seen: 5 } });
 }
+
+// Kapotte of oude opslag mag de app niet laten vastlopen
+for (const [key, value] of [
+  ['flashcards-settings', '{"levels":null,"offTopics":null,"quizzes":"de","articles":"x","from":5}'],
+  ['flashcards-settings', '[1,2]'], ['flashcards-settings', 'geen json'],
+  ['flashcards-progress', '{"a":1,"b":{"box":"nope"},"c":null}'], ['flashcards-progress', '5'],
+  ['flashcards-assignments', '{"x":"kapot"}'], ['flashcards-assignments', '[]'],
+  ['flashcards-pinned', '5'], ['flashcards-pinned', '{"a":1}'],
+  ['flashcards-blocks', '{"a":null,"b":{"settings":{}},"c":{"settings":{"from":"en","to":"nl","levels":"a1","offTopics":[]},"index":0,"total":0,"counts":{}}}'],
+  ['flashcards-blocks', '"tekst"'],
+]) {
+  const broken = bootPage({ [key]: value });
+  vm.runInContext("renderSetup(); showHistory(); if (byId('history-list').children.length) throw new Error('kapot record hoort overgeslagen te worden: ' + " + JSON.stringify(key) + ");", broken);
+}
+
+// Knoppen die verborgen zijn (of nog geen ronde hebben) mogen niets breken
+vm.runInContext("for (const id of ['wrong-button', 'almost-button', 'right-button', 'next-button', 'next-block-button', 'restart-button', 'blocks-button', 'next-round-button', 'flashcard']) byId(id).onclick();", bootPage({}));
+
+// Ontleden: een kaart per onderdeel, met de zin, het gemarkeerde deel en alle benamingen van dat soort
+{
+  const sentenceDutch = 'De hond eet het brood. = ow: De hond | pv: eet | wg: eet+brood | lv: het brood\nHij is blij. = pvnw: Hij | kww: is | bn: blij';
+  const sentenceEnglish = 'De hond eet het brood. = The dog eats the bread.\nHij is blij. = He is happy.';
+  const parseWanted = { from: 'nl', to: 'en', mode: 'parse', parseTranslate: true };
+  const entries = joinWords(sentenceDutch, parseWanted, '', sentenceEnglish);
+  assert.deepStrictEqual(entries[0], { article: '', word: 'De hond eet het brood.', from: 'De hond eet het brood.', to: 'The dog eats the bread.', notes: 'ow: De hond | pv: eet | wg: eet+brood | lv: het brood' });
+  const cards = makeCards(entries, parseWanted);
+  assert.strictEqual(cards.length, 7);
+  assert.deepStrictEqual(cards[0], { question: 'De hond eet het brood.', sentence: true, parse: { spec: 'De hond', ranges: [[0, 7]] }, options: partLabels.redekundig.map(([id]) => id), answer: 'ow', translation: 'The dog eats the bread.' });
+  assert.deepStrictEqual(cards[2].parse.ranges, [[8, 11], [16, 21]]);   // twee losse stukken van het gezegde
+  assert.strictEqual(cards[4].options.length, 16);
+  assert.strictEqual(makeCards(entries, { ...parseWanted, parseTranslate: false })[0].translation, undefined);
+  assert.strictEqual(new Set(cards.map(card => cardId(card, parseWanted))).size, cards.length);
+  assert.deepStrictEqual(locate('de man en de vrouw', 'de#2'), [[10, 12]]);
+  assert.strictEqual(locate('de man', 'ma'), null);   // alleen hele woorden
+  // Zinnen vertalen werkt zoals woorden vertalen, zonder lidwoorden weg te halen
+  const flip = makeCards(joinWords(sentenceDutch, { from: 'nl', to: 'en' }, '', sentenceEnglish), { from: 'nl', to: 'en', mode: 'flip', articles: false });
+  assert.deepStrictEqual(flip[0], { question: 'De hond eet het brood.', answer: 'The dog eats the bread.', sentence: true });
+}
+
+// Ontleden in de app: alleen zinnen kiezen, benamingen kiezen, zelf beoordelen, en eventueel de vertaling erna
+vm.runInContext(`(async () => {
+  renderSetup();
+  byId('topics-Zelfstandige naamwoorden').checked = true; byId('topics-Zelfstandige naamwoorden').onchange();
+  if (!wanted.offTopics.includes('Redekundig ontleden') || !wanted.offTopics.includes('Taalkundig ontleden')) throw new Error('woorden aanzetten zet zinnen uit');
+  byId('topics-Redekundig ontleden').checked = true; byId('topics-Redekundig ontleden').onchange();
+  if (wanted.offTopics.includes('Redekundig ontleden') || !wanted.offTopics.includes('Zelfstandige naamwoorden')) throw new Error('zinnen aanzetten zet woorden uit');
+  wanted.blockSize = 0; wanted.parseTranslate = false; wanted.mode = 'parse'; renderSetup();
+  if (choices.mode !== 'parse' || !choices.ready || !choices.sentences) throw new Error('zinnen vanuit het Nederlands starten met ontleden');
+  await start();
+  let card = queue[0];
+  if (!card.parse || card.options.length !== 10 || byId('practice-article-bar').hidden) throw new Error('een ontleedkaart toont de benamingen');
+  chooseLabel(card.answer);
+  if (byId('card-explanation').textContent !== 'Goed!' || byId('practice-rating-bar').hidden) throw new Error('goed antwoord: uitleg en beoordeling');
+  byId('right-button').onclick();
+  if (progress[cardId(card, wanted)].box !== 'known') throw new Error('goed ontleed en geweten telt als wist ik');
+  card = queue[0];
+  chooseLabel(card.options.find(code => code !== card.answer));
+  if (byId('card-explanation').textContent !== labelName(card.answer)) throw new Error('fout antwoord toont de goede benaming');
+  byId('right-button').onclick();   // fout benoemd: Wist ik telt niet
+  if (progress[cardId(card, wanted)].box !== 'unknown') throw new Error('fout benoemd is nooit wist ik');
+  wanted.parseTranslate = true; wanted.to = 'en'; renderSetup(); await start();
+  card = queue[0];
+  chooseLabel(card.answer);
+  if (!byId('card-hint') || !flippable) throw new Error('met vertaling: eerst omdraaien');
+  byId('flashcard').onclick();
+  if (byId('card-answer').textContent !== card.translation || !card.translation) throw new Error('de vertaling staat na het omdraaien op de kaart');
+  wanted.offTopics = ['Zelfstandige naamwoorden', 'Werkwoorden', 'Bijvoeglijke naamwoorden', 'Redekundig ontleden']; wanted.mode = 'parse'; renderSetup(); await start();   // taalkundig: woordsoorten in groepen
+  if (queue[0].options.length !== 16 || !byId('practice-article-bar').children.some(child => child.className === 'label-group-title')) throw new Error('woordsoorten met kopjes');
+  const buttons = () => byId('practice-article-bar').children.filter(child => child.className === 'label-button').length;
+  if (buttons() !== 16) throw new Error('standaard alle benamingen');
+  wanted.parseGroup = true; renderCard();
+  if (buttons() >= 16 || buttons() < 3 || byId('practice-article-bar').children.filter(child => child.className === 'label-group-title').length !== 1) throw new Error('alleen de groep van het antwoord');
+})()`, bootPage({ 'flashcards-settings': JSON.stringify({ from: 'nl', to: 'nl', levels: ['a1'], blockSize: 0 }) })).catch(error => { console.error(error); process.exit(1); });

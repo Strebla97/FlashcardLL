@@ -1,7 +1,6 @@
 aaien
 aanbellen
 aanbevelen
-aanbieden
 aanbranden
 aandoen
 aangaan
@@ -49,13 +48,11 @@ afsnijden
 afspreken
 afspringen
 afstaan
-afwijzen
 afwisselen
 arresteren
 bakken
 balen
 ballen
-beantwoorden
 bedekken
 bedelen
 bedenken
@@ -74,7 +71,6 @@ beleven
 belonen
 beloven
 bemoeien
-beoordelen
 bepalen
 beperken
 bereiken
@@ -83,7 +79,6 @@ beschadigen
 beschermen
 beschilderen
 beschrijven
-beschuldigen
 beseffen
 beslissen
 besluiten
@@ -271,7 +266,6 @@ instappen
 instemmen
 instorten
 intrekken
-investeren
 invoegen
 invoeren
 invullen
@@ -383,7 +377,6 @@ omkomen
 omkopen
 onderbrengen
 ondergaan
-onderhandelen
 onderhouden
 ondernemen
 onderzoeken
@@ -627,7 +620,6 @@ teruggeven
 terugkeren
 terugkomen
 terugkrijgen
-terugtrekken
 terugzien
 tikken
 tillen

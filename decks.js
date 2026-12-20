@@ -4,11 +4,15 @@ const languageNames = { nl: 'Nederlands', en: 'Engels', es: 'Spaans' };
 
 const languageFlags = { nl: '🇳🇱', en: '🇬🇧', es: '🇪🇸' };
 
+// kind: 'words' (woorden vertalen) of 'sentences' (zinnen: vertalen of ontleden). Die twee soorten zijn niet te combineren.
+const allLevels = ['a1', 'a2', 'b1', 'b2', 'c1', 'c2'];
 const decks = [
-  ['zelfstandige-naamwoorden', 'Zelfstandige naamwoorden', ['a1', 'a2', 'b1', 'b2', 'c1', 'c2']],
-  ['werkwoorden', 'Werkwoorden', ['a1', 'a2', 'b1', 'b2', 'c1']],
-  ['bijvoeglijke-naamwoorden', 'Bijvoeglijke naamwoorden', ['a1', 'a2', 'b1', 'b2', 'c1']],
-].flatMap(([name, topic, levels]) => levels.map(level => ({ name, topic, level })));
+  ['zelfstandige-naamwoorden', 'Zelfstandige naamwoorden', allLevels, 'words'],
+  ['werkwoorden', 'Werkwoorden', allLevels.slice(0, 5), 'words'],
+  ['bijvoeglijke-naamwoorden', 'Bijvoeglijke naamwoorden', allLevels.slice(0, 5), 'words'],
+  ['redekundig-ontleden', 'Redekundig ontleden', allLevels, 'sentences'],
+  ['taalkundig-ontleden', 'Taalkundig ontleden', allLevels, 'sentences'],
+].flatMap(([name, topic, levels, kind]) => levels.map(level => ({ name, topic, level, kind })));
 
 const deckFile = (language, { name, level }) => `words/${language}/${level}/${name}.txt`;
 

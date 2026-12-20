@@ -89,7 +89,7 @@ het bestelnummer
 de bestemming
 het bestuur
 de bestuurder
-het betaalautomaat
+de betaalautomaat
 de betekenis
 de betrekking
 de beuk
@@ -645,7 +645,7 @@ het overheidsgebouw
 de overstap
 de overstroming
 de overtocht
-de overuur
+het overuur
 de overwinning
 het paasei
 de paddenstoel

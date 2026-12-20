@@ -8,6 +8,16 @@ Lijsten staan in `words/<taal>/<niveau>/<soort>.txt`.
 - Andere talen koppelen aan precies diezelfde regel: `de hond = dog` (en), `de hond = el perro` (es).
 - Twee betekenissen? Maak twee regels: `de bank (meubel)` en `de bank (geld)`.
 
+## Zinnen om te ontleden
+
+`redekundig-ontleden.txt` (zinsdelen) en `taalkundig-ontleden.txt` (woordsoorten) staan per niveau in dezelfde mappen. Elke zin gebruikt alleen woorden uit de lijsten van dat niveau (of lager); het niveau is dat van het moeilijkste woord.
+
+- In `words/nl/` staat achter `=` wat je kunt ontleden: `De hond eet het brood. = ow: De hond | pv: eet | lv: het brood`. Elk onderdeel wordt een kaart.
+- Een onderdeel moet als heel woord in de zin staan. Staat het er twee keer in, schrijf dan `de#2` voor de tweede. Een gezegde dat uit stukken bestaat schrijf je als `wil+kopen`.
+- Codes voor redekundig: `pv` `wg` `ng` `ow` `lv` `mwv` `vv` `bwb` `bijst` `bvg`. Voor taalkundig: `zww` `hww` `kww` `zn` `bn` `lw` `pvnw` `bzvnw` `aanwvnw` `vrvnw` `btrvnw` `vz` `vw` `tw` `bw` `tsw` (zie `partLabels` in `cards.js`).
+- In `words/en/` en `words/es/` staat alleen de vertaling: `De hond eet het brood. = The dog eats the bread.`
+- Woorden en zinnen kun je niet samen oefenen. Ontleden kan alleen vanuit het Nederlands; de vertaling erna is een keuze.
+
 Een nieuwe taal: map `words/<code>/` maken en de code in `decks.js` bij `languageNames` zetten. Een nieuwe soort lijst zet je ook in `decks.js`.
 
 ## Opbouw

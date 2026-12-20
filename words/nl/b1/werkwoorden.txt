@@ -3,13 +3,11 @@ aanbrengen
 aandringen
 aanduiden
 aangeven
-aanklagen
 aanleggen
 aanleren
 aanleveren
 aanmaken
 aanschaffen
-aansluiten
 aanspreken
 aantasten
 aanvaarden
@@ -26,7 +24,6 @@ aflossen
 afpersen
 afrekenen
 afronden
-afschaffen
 afspelen
 afstappen
 afstemmen
@@ -44,18 +41,15 @@ baseren
 baten
 bederven
 bedragen
-bedreigen
 begaan
 begeleiden
 begeven
 behalen
-beheersen
 beheren
 behouden
 bekennen
 bekoren
 belanden
-belasten
 beleggen
 beluisteren
 benoemen
@@ -69,14 +63,11 @@ beschikken
 beschouwen
 bestijgen
 bestrijden
-bevestigen
 bevinden
 bevolken
-bevorderen
 beweren
 bezetten
 bezighouden
-bezuinigen
 beëindigen
 beïnvloeden
 bijbrengen
@@ -109,7 +100,6 @@ doodschieten
 doorbrengen
 doordringen
 doornemen
-doorstaan
 doorsturen
 doorweken
 downloaden
@@ -150,12 +140,10 @@ inbreken
 inburgeren
 inchecken
 indienen
-ingrijpen
 inhuren
 inkijken
 inlichten
 inrichten
-inspelen
 inspireren
 instellen
 integreren
@@ -194,7 +182,6 @@ mislopen
 motiveren
 nabouwen
 nalaten
-negeren
 neigen
 noteren
 nuanceren
@@ -204,10 +191,7 @@ omkleden
 omslaan
 omvatten
 onderbreken
-onderscheiden
-onderscheppen
 ondersteunen
-onderstrepen
 ondertekenen
 ondervinden
 ondervragen
@@ -241,7 +225,6 @@ overschrijven
 overslaan
 overstromen
 overtroeven
-overwegen
 peilen
 pensioneren
 pesten
@@ -306,7 +289,6 @@ tonen
 trachten
 transporteren
 uitbetalen
-uitbreiden
 uitbuiten
 uitdelen
 uitdrukken
@@ -317,7 +299,6 @@ uitoefenen
 uitpakken
 uitreiken
 uitroepen
-uitsluiten
 uitstaan
 uitwijken
 uitwijzen
@@ -360,7 +341,6 @@ vervangen
 vervloeken
 vervoeren
 vervullen
-verwaarlozen
 verwennen
 verwerven
 verwijten
